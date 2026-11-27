@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { funcionarios, registrosPonto, RegistroPonto } from '../data/mockData'
+import { funcionarios, RegistroPonto } from '../data/mockData'
+import { usePontos } from '../data/rhStore'
 
 const statusLabel: Record<RegistroPonto['status'], string> = {
   presente: 'Presente',
@@ -23,6 +24,7 @@ export default function DashboardGestor() {
   const today = new Date().toISOString().split('T')[0]
   const [filtroFunc, setFiltroFunc] = useState('todos')
   const [filtroStatus, setFiltroStatus] = useState('todos')
+  const { pontos: registrosPonto } = usePontos()
 
   const pontosHoje = registrosPonto.filter(p => p.data === today)
 

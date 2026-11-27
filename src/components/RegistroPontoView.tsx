@@ -1,13 +1,18 @@
 import { useState, useEffect } from 'react'
-import { funcionarios, registrosPonto, RegistroPonto } from '../data/mockData'
+import { funcionarios } from '../data/mockData'
+import { usePontos } from '../data/rhStore'
+import { contratoDe, toMin, TOLERANCIA_MIN } from '../data/rhData'
+
+type Acao = 'entrada' | 'intervalo_inicio' | 'intervalo_fim' | 'saida'
 
 export default function RegistroPontoView() {
   const [selectedId, setSelectedId] = useState<string>('')
   const [pin, setPin] = useState('')
   const [step, setStep] = useState<'select' | 'pin' | 'confirm' | 'done'>('select')
-  const [action, setAction] = useState<'entrada' | 'saida' | null>(null)
+  const [, setAction] = useState<Acao | null>(null)
   const [hora, setHora] = useState('')
-  const [pontos, setPontos] = useState<RegistroPonto[]>(registrosPonto)
+  const { pontos, registrar } = usePontos()
+  const [pinErro, setPinErro] = useState('')
   const [msg, setMsg] = useState('')
 
   const today = new Date().toISOString().split('T')[0]
@@ -35,35 +40,42 @@ export default function RegistroPontoView() {
   function handlePin(d: string) {
     const next = (pin + d).slice(0, 4)
     setPin(next)
+    setPinErro('')
     if (next.length === 4) {
-      // PIN simples: últimos 4 dígitos do ID ou '1234' como demo
+      const correto = contratoDe(selectedId)?.pin
       setTimeout(() => {
+        if (correto && next !== correto) {
+          setPinErro('PIN incorreto. Tente novamente.')
+          setPin('')
+          return
+        }
         setStep('confirm')
       }, 300)
     }
   }
 
-  function handleRegistrar(type: 'entrada' | 'saida') {
+  function handleRegistrar(type: Acao) {
     setAction(type)
     const now = new Date()
     const h = String(now.getHours()).padStart(2, '0')
     const m = String(now.getMinutes()).padStart(2, '0')
     const horaAtual = `${h}:${m}`
 
-    setPontos(prev => prev.map(p => {
-      if (p.funcionarioId === selectedId && p.data === today) {
-        if (type === 'entrada') {
-          return { ...p, entradaReal: horaAtual, status: 'presente' }
-        } else {
-          return { ...p, saidaReal: horaAtual }
-        }
-      }
-      return p
-    }))
+    if (type === 'entrada') {
+      const atraso = pontoHoje ? toMin(horaAtual) - toMin(pontoHoje.entradaPrevista) : 0
+      registrar(selectedId, today, { entradaReal: horaAtual, status: atraso > TOLERANCIA_MIN && atraso < 720 ? 'atraso' : 'presente' })
+    } else if (type === 'intervalo_inicio') {
+      registrar(selectedId, today, { intervaloInicio: horaAtual })
+    } else if (type === 'intervalo_fim') {
+      registrar(selectedId, today, { intervaloFim: horaAtual })
+    } else {
+      registrar(selectedId, today, { saidaReal: horaAtual })
+    }
 
-    setMsg(type === 'entrada'
-      ? `✅ Entrada registrada às ${horaAtual}`
-      : `✅ Saída registrada às ${horaAtual}`)
+    const rotulo: Record<Acao, string> = {
+      entrada: 'Entrada', intervalo_inicio: 'Início do intervalo', intervalo_fim: 'Fim do intervalo', saida: 'Saída',
+    }
+    setMsg(`✅ ${rotulo[type]} registrada às ${horaAtual}`)
     setStep('done')
   }
 
@@ -73,6 +85,7 @@ export default function RegistroPontoView() {
     setStep('select')
     setAction(null)
     setMsg('')
+    setPinErro('')
   }
 
   const statusColor: Record<string, string> = {
@@ -93,7 +106,7 @@ export default function RegistroPontoView() {
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, alignItems: 'start' }}>
+      <div className="grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, alignItems: 'start' }}>
         {/* Painel esquerdo - lista de funcionários */}
         <div>
           <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)', marginBottom: 12, textTransform: 'uppercase', letterSpacing: 1 }}>
@@ -196,7 +209,8 @@ export default function RegistroPontoView() {
                     <div style={{ fontSize: 12, color: 'var(--muted)' }}>{funcionario.cargo}</div>
                   </div>
                 </div>
-                <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12 }}>Digite seu PIN (demo: qualquer 4 dígitos)</p>
+                <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12 }}>Digite seu PIN (demo: {contratoDe(funcionario.id)?.pin})</p>
+                {pinErro && <p style={{ fontSize: 12, color: 'var(--red)', marginBottom: 8, textAlign: 'center' }}>{pinErro}</p>}
                 <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 20 }}>
                   {[0,1,2,3].map(i => (
                     <div key={i} style={{
@@ -270,6 +284,26 @@ export default function RegistroPontoView() {
                   >
                     {pontoHoje?.entradaReal ? `Entrada já registrada (${pontoHoje.entradaReal})` : '▶ Registrar Entrada'}
                   </button>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <button
+                      onClick={() => handleRegistrar('intervalo_inicio')}
+                      disabled={!pontoHoje?.entradaReal || !!pontoHoje?.intervaloInicio || !!pontoHoje?.saidaReal}
+                      style={{
+                        padding: '12px', borderRadius: 12, fontSize: 13, fontWeight: 600, color: '#fff',
+                        background: (!pontoHoje?.entradaReal || pontoHoje?.intervaloInicio || pontoHoje?.saidaReal) ? 'var(--border)' : '#d97706',
+                        opacity: (!pontoHoje?.entradaReal || pontoHoje?.intervaloInicio || pontoHoje?.saidaReal) ? 0.5 : 1,
+                      }}
+                    >{pontoHoje?.intervaloInicio ? `Intervalo ${pontoHoje.intervaloInicio}` : '☕ Iniciar intervalo'}</button>
+                    <button
+                      onClick={() => handleRegistrar('intervalo_fim')}
+                      disabled={!pontoHoje?.intervaloInicio || !!pontoHoje?.intervaloFim}
+                      style={{
+                        padding: '12px', borderRadius: 12, fontSize: 13, fontWeight: 600, color: '#fff',
+                        background: (!pontoHoje?.intervaloInicio || pontoHoje?.intervaloFim) ? 'var(--border)' : '#0284c7',
+                        opacity: (!pontoHoje?.intervaloInicio || pontoHoje?.intervaloFim) ? 0.5 : 1,
+                      }}
+                    >{pontoHoje?.intervaloFim ? `Retorno ${pontoHoje.intervaloFim}` : '↩ Voltar do intervalo'}</button>
+                  </div>
                   <button
                     onClick={() => handleRegistrar('saida')}
                     disabled={!pontoHoje?.entradaReal || !!pontoHoje?.saidaReal}

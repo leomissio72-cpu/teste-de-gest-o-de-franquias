@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { funcionarios, escalas, registrosPonto } from '../data/mockData'
+import { funcionarios, escalas } from '../data/mockData'
+import { usePontos, useSolicitacoes, ausenciaAprovada } from '../data/rhStore'
+import { tipoLabel } from './FolgasView'
 
 const diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const turnoColor: Record<string, string> = {
@@ -11,6 +13,8 @@ const turnoColor: Record<string, string> = {
 export default function EscalaView() {
   const [semanaOffset, setSemanaOffset] = useState(0)
   const [selectedFunc, setSelectedFunc] = useState<string | null>(null)
+  const { pontos: registrosPonto } = usePontos()
+  const { lista: solicitacoes } = useSolicitacoes()
 
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -154,6 +158,7 @@ export default function EscalaView() {
               const ponto = registrosPonto.find(p => p.funcionarioId === f.id && p.data === dataStr)
               const isToday = dataStr === fmt(today)
               const passado = d < today
+              const ausencia = ausenciaAprovada(solicitacoes, f.id, dataStr)
 
               return (
                 <div
@@ -170,7 +175,9 @@ export default function EscalaView() {
                     justifyContent: 'center',
                   }}
                 >
-                  {escala?.folga ? (
+                  {ausencia && !escala?.folga ? (
+                    <span style={{ fontSize: 10, color: '#0ea5e9', fontWeight: 600, textAlign: 'center' }}>{tipoLabel[ausencia.tipo]}</span>
+                  ) : escala?.folga ? (
                     <span style={{ fontSize: 10, color: '#6366f1', fontWeight: 600 }}>Folga</span>
                   ) : escala ? (
                     <>

@@ -51,9 +51,20 @@ function addDays(base: Date, days: number): Date {
 const today = new Date()
 today.setHours(0, 0, 0, 0)
 
+// PRNG com semente: dados de demonstração estáveis entre recarregamentos
+let seed = 20240501
+function rand(): number {
+  seed = (seed * 1664525 + 1013904223) % 4294967296
+  return seed / 4294967296
+}
+
+// Cobre do 1º dia do mês anterior até 7 dias à frente (necessário p/ holerite e espelho)
+const inicioPeriodo = new Date(today.getFullYear(), today.getMonth() - 1, 1)
+const diasPeriodo = Math.round((today.getTime() - inicioPeriodo.getTime()) / 86400000) + 8
+
 export const escalas: EscalaDia[] = funcionarios.flatMap(f => {
-  return Array.from({ length: 14 }, (_, i) => {
-    const dia = addDays(today, i - 7)
+  return Array.from({ length: diasPeriodo }, (_, i) => {
+    const dia = addDays(inicioPeriodo, i)
     const folga = dia.getDay() === 0 // domingo é folga
     const horarios: Record<Turno, { entrada: string; saida: string }> = {
       manha: { entrada: '08:00', saida: '14:00' },
@@ -114,9 +125,9 @@ export const registrosPonto: RegistroPonto[] = escalas.map(e => {
 
   if (passado || ehHoje) {
     const [eh, em] = e.entrada.split(':').map(Number)
-    const rand = Math.random()
-    if (rand > 0.1) {
-      const minutos = Math.floor(Math.random() * 30) - 5
+    const sorte = rand()
+    if (sorte > 0.1) {
+      const minutos = Math.floor(rand() * 30) - 5
       const totalMin = eh * 60 + em + minutos
       const h = Math.floor(totalMin / 60) % 24
       const m = totalMin % 60
@@ -124,7 +135,7 @@ export const registrosPonto: RegistroPonto[] = escalas.map(e => {
     }
     if (passado && entradaReal) {
       const [sh, sm] = e.saida.split(':').map(Number)
-      const minutos = Math.floor(Math.random() * 20) - 5
+      const minutos = Math.floor(rand() * 20) - 5
       const totalMin = sh * 60 + sm + minutos
       const h = Math.floor(totalMin / 60) % 24
       const m = totalMin % 60

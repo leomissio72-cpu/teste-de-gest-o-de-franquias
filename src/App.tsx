@@ -2,22 +2,28 @@ import { useState } from 'react'
 import RegistroPontoView from './components/RegistroPontoView'
 import DashboardGestor from './components/DashboardGestor'
 import EscalaView from './components/EscalaView'
+import FolgasView from './components/FolgasView'
+import EspelhoPontoView from './components/EspelhoPontoView'
+import HoleriteView from './components/HoleriteView'
+import ColaboradoresView from './components/ColaboradoresView'
 
-type View = 'registro' | 'dashboard' | 'escala'
+type View = 'registro' | 'dashboard' | 'escala' | 'folgas' | 'espelho' | 'holerite' | 'colaboradores'
 
 export default function App() {
   const [view, setView] = useState<View>('registro')
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
-      <header style={{
+      <header className="no-print" style={{
         background: 'var(--surface)',
         borderBottom: '1px solid var(--border)',
         padding: '0 24px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        height: 60,
+        minHeight: 60,
+        flexWrap: 'wrap',
+        gap: 8,
         position: 'sticky',
         top: 0,
         zIndex: 100,
@@ -36,11 +42,15 @@ export default function App() {
           }}>BETA</span>
         </div>
 
-        <nav style={{ display: 'flex', gap: 4 }}>
+        <nav style={{ display: 'flex', gap: 4, flexWrap: 'wrap', padding: '8px 0' }}>
           {([
             ['registro', 'Registrar Ponto'],
             ['dashboard', 'Dashboard'],
             ['escala', 'Escala'],
+            ['folgas', 'Folgas e Férias'],
+            ['espelho', 'Espelho / Banco de Horas'],
+            ['holerite', 'Holerite'],
+            ['colaboradores', 'Colaboradores'],
           ] as [View, string][]).map(([v, label]) => (
             <button
               key={v}
@@ -63,6 +73,10 @@ export default function App() {
         {view === 'registro' && <RegistroPontoView />}
         {view === 'dashboard' && <DashboardGestor />}
         {view === 'escala' && <EscalaView />}
+        {view === 'folgas' && <FolgasView />}
+        {view === 'espelho' && <EspelhoPontoView />}
+        {view === 'holerite' && <HoleriteView />}
+        {view === 'colaboradores' && <ColaboradoresView />}
       </main>
     </div>
   )
