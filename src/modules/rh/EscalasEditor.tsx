@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useRH } from './dados'
 import { Badge, Btn, Card, Field, Input, Modal, Select, Titulo, td, th } from '../../lib/ui'
 import { hojeISO, isoDe } from '../../lib/store'
+import { confirmar } from '../../lib/dialogo'
 import {
   STATUS_PRESENCA, TURNOS, UNIDADES, ocorrenciaNoDia, statusPresenca, type Escala, type TurnoId,
 } from '../../lib/dominio'
@@ -33,8 +34,8 @@ export default function EscalasEditor() {
   }
   function limpar(colabId: string, data: string) { escalas.remove(`${colabId}_${data}`) }
 
-  function copiarSemanaAnterior() {
-    if (!confirm('Copiar a escala da semana anterior para esta semana? Dias já preenchidos serão substituídos.')) return
+  async function copiarSemanaAnterior() {
+    if (!await confirmar('Copiar a escala da semana anterior para esta semana? Dias já preenchidos serão substituídos.')) return
     lista.forEach(c => dias.forEach(d => {
       const ant = new Date(d); ant.setDate(ant.getDate() - 7)
       const e = escalas.items.find(x => x.colabId === c.id && x.data === isoDe(ant))

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { usePDV } from './dados'
 import { Badge, Btn, Card, Field, Input, Modal, Select } from '../../lib/ui'
 import { brl, hojeISO, horaAgora, uid } from '../../lib/store'
+import { confirmar, pedirTexto } from '../../lib/dialogo'
 import { FORMAS, UNIDADES, subtotal, totalComanda, type Comanda, type FormaPagamento, type Produto } from '../../lib/dominio'
 
 const CAIXAS = ['PDV 1', 'PDV 2', 'PDV 3']
@@ -55,14 +56,14 @@ export default function Caixa() {
     if (!sel) return
     comandas.upsert({ ...sel, itens: sel.itens.map(i => i.id === itemId ? { ...i, qtd: i.qtd + d } : i).filter(i => i.qtd > 0) })
   }
-  function setObs(itemId: string) {
+  async function setObs(itemId: string) {
     if (!sel) return
-    const it = sel.itens.find(i => i.id === itemId); const obs = prompt('Observação do item (ex.: sem cebola):', it?.obs || '')
+    const it = sel.itens.find(i => i.id === itemId); const obs = await pedirTexto('Observação do item (ex.: sem cebola)', it?.obs || '')
     if (obs === null) return
     comandas.upsert({ ...sel, itens: sel.itens.map(i => i.id === itemId ? { ...i, obs: obs || undefined } : i) })
   }
-  function cancelar() {
-    if (!sel || !confirm(`Cancelar ${rotulo(sel)}?`)) return
+  async function cancelar() {
+    if (!sel || !await confirmar(`Cancelar ${rotulo(sel)}?`)) return
     comandas.upsert({ ...sel, status: 'cancelada', fechadaEm: new Date().toISOString() }); setSelId(null)
   }
 

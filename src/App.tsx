@@ -6,6 +6,7 @@ import RHView from './modules/rh/RHView'
 import PDVView from './modules/pdv/PDVView'
 import SegmentacaoView from './modules/segmentacao/SegmentacaoView'
 import { firebaseAtivo } from './lib/firebase'
+import { DialogoHost } from './lib/dialogo'
 
 type View = 'registro' | 'dashboard' | 'escala' | 'rh' | 'pdv' | 'segmentacao'
 
@@ -81,6 +82,7 @@ export default function App() {
         {view === 'pdv' && <PDVView />}
         {view === 'segmentacao' && <SegmentacaoView />}
       </main>
+      <DialogoHost />
     </div>
   )
 }

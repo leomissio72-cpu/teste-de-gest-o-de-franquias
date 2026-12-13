@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { usePDV } from './dados'
 import { Badge, Btn, Card, Field, Input, Modal, Titulo, td, th } from '../../lib/ui'
 import { brl, uid } from '../../lib/store'
+import { confirmar } from '../../lib/dialogo'
 import type { Produto } from '../../lib/dominio'
 
 export default function Cardapio() {
@@ -30,7 +31,7 @@ export default function Cardapio() {
         </table>
       </Card>
       {edit && <Form p={edit} onClose={() => setEdit(null)} onSalvar={p => { produtos.upsert(p); setEdit(null) }}
-        onExcluir={() => { if (confirm('Excluir produto?')) { produtos.remove(edit.id); setEdit(null) } }} />}
+        onExcluir={async () => { if (await confirmar('Excluir produto?')) { produtos.remove(edit.id); setEdit(null) } }} />}
     </div>
   )
 }

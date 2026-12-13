@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useRH } from './dados'
 import { Badge, Btn, Card, Field, Input, Modal, Select, Titulo, td, th } from '../../lib/ui'
 import { hojeISO, uid } from '../../lib/store'
+import { confirmar, mostrar } from '../../lib/dialogo'
 import { OCORRENCIA_LABEL, type Anexo, type TipoOcorrencia } from '../../lib/dominio'
 
 const MAX_BYTES = 700 * 1024 // cabe num documento do Firestore (limite 1 MB)
@@ -27,10 +28,15 @@ async function comprimirImagem(f: File): Promise<File> {
 }
 
 export function abrirAnexo(a: Anexo) {
-  const w = window.open()
-  if (!w) return
-  if (a.tipo.startsWith('image/')) w.document.write(`<title>${a.nome}</title><img src="${a.dataUrl}" style="max-width:100%">`)
-  else w.document.write(`<title>${a.nome}</title><iframe src="${a.dataUrl}" style="border:0;width:100%;height:100vh"></iframe>`)
+  const blobUrl = () => {
+    const [cab, b64] = a.dataUrl.split(',')
+    const bin = atob(b64); const u8 = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i)
+    return URL.createObjectURL(new Blob([u8], { type: cab.slice(5).split(';')[0] }))
+  }
+  mostrar(a.nome, a.tipo.startsWith('image/')
+    ? <img src={a.dataUrl} alt={a.nome} style={{ maxWidth: '100%', borderRadius: 8 }} />
+    : <div style={{ fontSize: 14 }}>📄 {a.nome} ({Math.round(a.tamanho / 1024)} KB) — <a href={blobUrl()} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>abrir PDF</a></div>)
 }
 
 export function NovaOcorrencia({ inicial, onClose }: { inicial?: { colabId: string; data: string }; onClose: () => void }) {
@@ -111,7 +117,7 @@ export default function Ocorrencias() {
                 <td style={td}><Badge cor={o.tipo === 'atestado' ? '#06b6d4' : o.tipo === 'falta' ? '#ef4444' : '#38bdf8'}>{OCORRENCIA_LABEL[o.tipo]}</Badge></td>
                 <td style={{ ...td, color: 'var(--muted)' }}>{o.obs || '—'}</td>
                 <td style={td}>{o.anexo ? <Btn v="soft" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => abrirAnexo(o.anexo!)}>📎 Ver</Btn> : '—'}</td>
-                <td style={td}><Btn v="ghost" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => confirm('Excluir esta ocorrência?') && ocorrencias.remove(o.id)}>Excluir</Btn></td>
+                <td style={td}><Btn v="ghost" style={{ padding: '4px 10px', fontSize: 12 }} onClick={async () => (await confirmar('Excluir esta ocorrência?')) && ocorrencias.remove(o.id)}>Excluir</Btn></td>
               </tr>
             ))}
             {!lista.length && <tr><td style={{ ...td, color: 'var(--muted)' }} colSpan={6}>Nenhuma ocorrência registrada.</td></tr>}
