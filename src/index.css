@@ -31,3 +31,11 @@ button {
   border: none;
   font-family: inherit;
 }
+
+/* Módulos RH / PDV / Segmentação */
+input[type="checkbox"] { accent-color: var(--accent); }
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(.8); }
+@media (max-width: 860px) {
+  .pdv-grid { grid-template-columns: 1fr !important; }
+}
