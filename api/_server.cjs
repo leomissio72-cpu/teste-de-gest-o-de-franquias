@@ -3319,10 +3319,14 @@ var import_nodemailer = __toESM(require("nodemailer"), 1);
 
 // src/utils/nomeSistema.ts
 var NOME_SISTEMA = "Teste de Gest\xE3o de Franquias";
-var NOME_ANTIGO = "Gest\xE3o de Franquias";
+var NOMES_ANTIGOS = ["Red Cow Enterprise S.A.", "Red Cow Enterprise", "RedCow IA", "Red Cow", "RedCow"];
+var NOME_ANTIGO = NOMES_ANTIGOS[1];
+var RE_ANTIGOS = new RegExp(NOMES_ANTIGOS.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+var RE_GESTAO = /(?<!Teste de )Gestão de Franquias/g;
 function comNomeNovo(texto4) {
-  if (typeof texto4 !== "string" || !texto4.includes(NOME_ANTIGO)) return texto4;
-  return texto4.split(NOME_ANTIGO).join(NOME_SISTEMA);
+  if (typeof texto4 !== "string") return texto4;
+  const novo = texto4.replace(/\b([NnDd])a (?=Red ?Cow)/g, (_, l) => `${l}o `).replace(/(à|a) RedCow IA/g, "$1 IA " + NOME_SISTEMA).replace(/RedCow IA/g, "IA " + NOME_SISTEMA).replace(RE_ANTIGOS, NOME_SISTEMA).replace(RE_GESTAO, NOME_SISTEMA);
+  return novo;
 }
 
 // src/serverEmail.ts
