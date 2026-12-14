@@ -2716,7 +2716,7 @@ function montarRelatorio(id, f, hoje = (/* @__PURE__ */ new Date()).toISOString(
 }
 
 // src/serverTelegramPadrao.ts
-var TELEGRAM_TOKEN_PADRAO = "9119844082:AAEbJ5bt8Hp5YzRZY3_6qDWogicqYYGpl6I";
+var TELEGRAM_TOKEN_PADRAO = "";
 var TELEGRAM_DONO_CHAT_IDS = [];
 
 // src/utils/periodoContas.ts

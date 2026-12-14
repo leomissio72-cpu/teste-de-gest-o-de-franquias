@@ -1,10 +1,10 @@
 /**
- * Token do bot de TESTE do Telegram, fixo no código a pedido do cliente (repositório privado),
+ * Token do bot de TESTE do Telegram, vazio nesta cópia de teste (repositório público);
  * para o bot funcionar sem configurar nada. Ordem de uso: TELEGRAM_BOT_TOKEN da Vercel > token salvo
  * na tela > este. Ao trocar para o bot definitivo, gere um token novo no @BotFather e troque aqui
  * (ou coloque TELEGRAM_BOT_TOKEN na Vercel).
  */
-export const TELEGRAM_TOKEN_PADRAO = "9119844082:AAEbJ5bt8Hp5YzRZY3_6qDWogicqYYGpl6I";
+export const TELEGRAM_TOKEN_PADRAO = "";
 
 /**
  * Telegram do Administrador Geral, fixo (número do chat que o bot mostra em /meucodigo).
