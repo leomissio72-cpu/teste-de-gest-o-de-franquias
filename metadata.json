@@ -1,0 +1,6 @@
+{
+  "name": "Red Cow Enterprise",
+  "description": "Plataforma em nuvem com painel financeiro, DRE, conciliação de taxas, faturamento por Estado, ampliação de gráficos e alta tolerância a falhas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

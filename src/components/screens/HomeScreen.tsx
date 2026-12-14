@@ -1,0 +1,1078 @@
+import React, { useEffect, useRef, useState } from "react";
+import { useGlobalDateFilter } from "../DateFilterContext";
+import { ComandaDoDia } from "../ComandaDoDia";
+import type { VendaDiaria } from "../../utils/vendas";
+import type { BillItem } from "../../types";
+import { FranchiseUnit, Business, ScreenType, UserSession, ManualEntry } from "../../types";
+import { formatBrl, formatPct, calculateUnitDre, getUnitRealFinancials } from "../../utils/calculations";
+import {
+  TrendingUp,
+  ArrowRight,
+  ShieldCheck,
+  Building2,
+  CheckCircle2,
+  Receipt,
+  FileSpreadsheet,
+  Store,
+  MapPin,
+  LayoutGrid,
+  Filter,
+  Eye,
+  ArrowUpDown,
+  Search,
+  Check,
+  Percent,
+  Calendar,
+  Layers,
+  Sparkles,
+  Phone,
+  Mail,
+  X,
+  ExternalLink,
+  BarChart3,
+  Sliders,
+  SlidersHorizontal,
+  Table as TableIcon,
+  ArrowUpRight,
+  RotateCcw
+} from "lucide-react";
+import L from "leaflet";
+import { addBaseLayer, unitMarkerIcon, unitPopup } from "../../utils/mapStyle";
+import {
+  DateMultiFilter,
+  DateFilterSelection,
+  AVAILABLE_DAYS,
+  AVAILABLE_MONTHS,
+  AVAILABLE_YEARS,
+  CURRENT_YEAR,
+  CURRENT_MONTH,
+} from "../DateMultiFilter";
+
+interface HomeScreenProps {
+  currentTenantId: string;
+  franchises: FranchiseUnit[];
+  businesses: Business[];
+  currentBusinessId: string;
+  onSelectTenant: (tenantId: string) => void;
+  onSelectBusiness: (bizId: string) => void;
+  userSession: UserSession | null;
+  onNavigate: (screen: ScreenType) => void;
+  dreParams: Record<string, any>;
+  royalties: Record<string, number>;
+  manualEntries?: ManualEntry[];
+  /** Para o resumo do dia no topo (fechamentos, contas e pedidos). */
+  vendas?: VendaDiaria[];
+  bills?: BillItem[];
+  solicitacoes?: Array<{ tenantId: string; status: string }>;
+}
+
+export const HomeScreen: React.FC<HomeScreenProps> = ({
+  currentTenantId,
+  franchises,
+  businesses,
+  currentBusinessId,
+  onSelectTenant,
+  onSelectBusiness,
+  userSession,
+  onNavigate,
+  dreParams,
+  royalties,
+  manualEntries = [],
+  vendas = [],
+  bills = [],
+  solicitacoes = [],
+}) => {
+  // -------------------------------------------------------------
+  // Filters: Data / Período (Ano, Mês, Dia), Negócio, Franqueado
+  // -------------------------------------------------------------
+  const [dateSelection, setDateSelection] = useGlobalDateFilter();
+  const [selectedBusiness, setSelectedBusiness] = useState<string>(currentBusinessId || "all");
+  const [selectedFranchiseFilter, setSelectedFranchiseFilter] = useState<string>("all");
+  const [mapStatusFilter, setMapStatusFilter] = useState<"all" | "green" | "amber">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "green" | "amber">("all");
+  const [selectedState, setSelectedState] = useState<string>("all");
+  const [searchFranchiseQuery, setSearchFranchiseQuery] = useState<string>("");
+
+  // Franqueados in-page Modal / Panel state
+  const [isFranchiseesModalOpen, setIsFranchiseesModalOpen] = useState<boolean>(false);
+  const [modalSearch, setModalSearch] = useState<string>("");
+  const [modalBrandFilter, setModalBrandFilter] = useState<string>("all");
+  const [modalStatusFilter, setModalStatusFilter] = useState<"all" | "green" | "yellow">("all");
+  const [modalRevenueRange, setModalRevenueRange] = useState<"all" | "low" | "mid" | "high">("all");
+  const [modalSort, setModalSort] = useState<"fat_desc" | "fat_asc" | "margin_desc" | "name_asc" | "city_asc">("fat_desc");
+  const [modalViewMode, setModalViewMode] = useState<"cards" | "table">("cards");
+
+  // Map references
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const markersSignatureRef = useRef("");
+  const boundsKeyRef = useRef("");
+  const mapInstanceRef = useRef<L.Map | null>(null);
+  const markersGroupRef = useRef<L.LayerGroup | null>(null);
+
+  const isOwner = userSession?.profile === "dono" || userSession?.profile === "equipe";
+  const isAdmin = userSession?.profile === "admin";
+  const isFranchisee = userSession?.profile === "franqueado" || userSession?.profile === "operador";
+
+  // Dynamic date multiplier for calculations based on selected years, months and days
+  const numYears = dateSelection.years.length;
+  const numMonths = dateSelection.months.length;
+  const numDays = dateSelection.days.length;
+  const daysRatio = numDays / 31;
+  const periodMultiplier = Math.max(0.032, numYears * numMonths * daysRatio);
+
+  const getPeriodSummary = () => {
+    const yrText =
+      dateSelection.years.length === AVAILABLE_YEARS.length
+        ? "Todos os Anos"
+        : `Ano ${dateSelection.years.join(", ")}`;
+    const moText =
+      dateSelection.months.length === AVAILABLE_MONTHS.length
+        ? "Todos os 12 Meses"
+        : dateSelection.months.length === 1
+        ? AVAILABLE_MONTHS.find((m) => m.value === dateSelection.months[0])?.label || "1 mês"
+        : `${dateSelection.months.length} meses`;
+    const dayText =
+      dateSelection.days.length === AVAILABLE_DAYS.length
+        ? "Todos os 31 Dias"
+        : `${dateSelection.days.length} dia(s)`;
+    return `${yrText} · ${moText} · ${dayText}`;
+  };
+
+  // Os filtros do cabeçalho e da barra lateral representam o mesmo escopo.
+  // Sincronize os dois sentidos para que uma seleção feita no menu lateral
+  // atualize imediatamente os indicadores e a lista da tela inicial.
+  useEffect(() => {
+    setSelectedBusiness(currentBusinessId || "all");
+    const isKnownUnit = franchises.some((franchise) => franchise.id === currentTenantId);
+    if (isKnownUnit) {
+      setSelectedFranchiseFilter(currentTenantId);
+    } else {
+      setSelectedFranchiseFilter("all");
+    }
+  }, [currentBusinessId, currentTenantId, franchises]);
+
+  // Regra fundamental: uma unidade não pode ver outra, a menos que pertença comprovadamente ao mesmo dono
+  const isUnitOwnedByUser = (f: FranchiseUnit): boolean => {
+    if (!userSession) return false;
+    if (isOwner) return true;
+    if (isAdmin) {
+      if (userSession.tenant?.startsWith("biz")) return f.businessId === userSession.tenant;
+      return true;
+    }
+    // Para franqueados: verifica tenant direto
+    const allowedTenants = (userSession.tenant || "").split(",").map((t) => t.trim().toLowerCase());
+    return allowedTenants.includes(f.id.toLowerCase());
+  };
+
+  // Available franchises given current brand selection and user permissions
+  const availableFranchises = franchises.filter((f) => {
+    if (isFranchisee && !isUnitOwnedByUser(f)) return false;
+    if (isAdmin && userSession?.tenant?.startsWith("biz") && f.businessId !== userSession.tenant) return false;
+    if (selectedBusiness === "all") return true;
+    return f.businessId === selectedBusiness;
+  });
+
+  const getUnitState = (unit: FranchiseUnit): string => {
+    if (unit.state) return unit.state;
+    const match = (unit.address || unit.city || "").match(/\/([A-Z]{2})$/);
+    return match ? match[1] : "SP";
+  };
+  const availableStates = Array.from(new Set(availableFranchises.map(getUnitState))).sort();
+
+  // Filter units according to the user's top filter controls
+  const filteredUnits = franchises.filter((f) => {
+    // 1. User ownership filter
+    if (isFranchisee && !isUnitOwnedByUser(f)) return false;
+    if (isAdmin && userSession?.tenant?.startsWith("biz") && f.businessId !== userSession.tenant) return false;
+    // 2. Business filter
+    if (selectedBusiness !== "all" && f.businessId !== selectedBusiness) return false;
+    // 3. Franchise filter
+    if (selectedFranchiseFilter !== "all" && f.id !== selectedFranchiseFilter) return false;
+    // 4. Status filter
+    if (statusFilter !== "all" && f.status !== statusFilter) return false;
+    // 5. State filter
+    if (selectedState !== "all" && getUnitState(f) !== selectedState) return false;
+    return true;
+  });
+  const mappedFilteredUnits = filteredUnits.filter((f): f is FranchiseUnit & { lat: number; lng: number } => Number.isFinite(f.lat) && Number.isFinite(f.lng) && f.coordinatesVerified !== false);
+
+  // Helper para obter faturamento operacional real da unidade baseado nas entradas conciliadas da base
+  const getUnitEffectiveRev = (f: FranchiseUnit): number => {
+    const realFin = getUnitRealFinancials(f.id, manualEntries, dateSelection);
+    return realFin.faturamento;
+  };
+
+  const getUnitEffectiveDre = (f: FranchiseUnit) => {
+    const realFin = getUnitRealFinancials(f.id, manualEntries, dateSelection);
+    const rev = realFin.faturamento;
+    const params = dreParams[f.id] || dreParams["dono"];
+    const roy = royalties[f.businessId];
+    return calculateUnitDre(rev, params, roy, realFin);
+  };
+
+  // Calculate totals for filtered scope
+  const totalFat = filteredUnits.reduce((s, f) => s + getUnitEffectiveRev(f), 0);
+  let totalLucro = 0;
+  filteredUnits.forEach((f) => {
+    const calc = getUnitEffectiveDre(f);
+    totalLucro += calc.lucroLiquido;
+  });
+
+  const margemConsolidada = totalFat > 0 ? totalLucro / totalFat : 0;
+  const totalPendencias = filteredUnits.reduce((s, f) => s + (Number(f.pendencias) || 0), 0);
+  const totalRp = filteredUnits.reduce((s, f) => s + (Number(f.rpDone) || 0), 0);
+  const healthyCount = filteredUnits.filter((f) => f.status === "green").length;
+  const warnCount = filteredUnits.filter((f) => f.status !== "green").length;
+  const maxFat = Math.max(...filteredUnits.map((f) => getUnitEffectiveRev(f)), 1);
+
+  // Active unit info
+  const currentUnit = franchises.find((f) => f.id === currentTenantId);
+  const currentBiz = businesses.find((b) => b.id === (currentUnit?.businessId || currentTenantId));
+
+  const getGestaoTitle = () => {
+    if (currentUnit?.name) return `Gestão: ${currentUnit.name}`;
+    if (currentBiz && (currentTenantId === currentBiz.id || currentTenantId.startsWith("biz"))) return `Gestão: Matriz ${currentBiz.brand || currentBiz.name}`;
+    if (currentTenantId === "dono") return "Gestão: Rede Consolidada";
+    return `Gestão: ${currentTenantId}`;
+  };
+
+  // Sync selected business filter
+  const handleBusinessFilterChange = (bizId: string) => {
+    setSelectedBusiness(bizId);
+    onSelectBusiness(bizId);
+    setSelectedFranchiseFilter("all");
+    if (bizId === "all") {
+      onSelectTenant("dono");
+    } else {
+      onSelectTenant(bizId);
+    }
+  };
+
+  const handleFranchiseFilterChange = (val: string) => {
+    setSelectedFranchiseFilter(val);
+    if (val !== "all") {
+      onSelectTenant(val);
+    } else {
+      onSelectTenant(selectedBusiness === "all" ? "dono" : selectedBusiness);
+    }
+  };
+
+  // -------------------------------------------------------------
+  // Leaflet Map Initialization & Reactive Update
+  // -------------------------------------------------------------
+  useEffect(() => {
+    if (!mapContainerRef.current) return;
+
+    if (!mapInstanceRef.current) {
+      const map = L.map(mapContainerRef.current, {
+        zoomControl: true,
+        scrollWheelZoom: false, // Prevents mobile scroll trapping
+        dragging: !L.Browser.mobile, // Responsive touch drag
+        tapHold: true,
+      }).setView([-15.5, -48.0], 4);
+
+      addBaseLayer(map);
+
+      // Re-enable touch drag for mobile nicely
+      if (L.Browser.mobile) {
+        map.dragging.enable();
+      }
+
+      const markersGroup = L.layerGroup().addTo(map);
+      mapInstanceRef.current = map;
+      markersGroupRef.current = markersGroup;
+    }
+
+    const map = mapInstanceRef.current;
+    const markersGroup = markersGroupRef.current;
+
+    if (markersGroup) {
+      const mapUnits = mappedFilteredUnits.filter((f) => {
+        if (mapStatusFilter !== "all" && f.status !== mapStatusFilter) return false;
+        return true;
+      });
+
+      // Só redesenha os pinos quando algo neles muda de fato. Sem isso, cada atualização
+      // automática de dados fechava o balão aberto e recentralizava o mapa.
+      const signature = JSON.stringify(
+        mapUnits.map((f) => {
+          const c = getUnitEffectiveDre(f);
+          return [f.id, f.lat, f.lng, f.status, f.name, Math.round(c.fatBruta), Math.round(c.lucroLiquido)];
+        }),
+      );
+      if (signature === markersSignatureRef.current) return;
+      markersSignatureRef.current = signature;
+      markersGroup.clearLayers();
+
+      mapUnits.forEach((f) => {
+        const biz = businesses.find((b) => b.id === f.businessId);
+        const calc = getUnitEffectiveDre(f);
+
+        const customIcon = unitMarkerIcon(f);
+
+        const marker = L.marker([f.lat, f.lng], { icon: customIcon }).addTo(markersGroup);
+
+        marker.bindPopup(
+          unitPopup({
+            brand: biz?.name,
+            brandColor: biz?.color,
+            name: f.name,
+            address: f.address,
+            rows: [
+              { label: "Faturamento", value: formatBrl(calc.fatBruta) },
+              { label: "Lucro", value: formatBrl(calc.lucroLiquido), tone: calc.lucroLiquido < 0 ? "negative" : "positive" },
+              { label: "Margem", value: formatPct(calc.margemLiquida) },
+            ],
+            actionLabel: "Ver esta unidade",
+            onAction: () => onSelectTenant(f.id),
+          }),
+        );
+      });
+
+      const boundsKey = mapUnits.map((f) => `${f.id}:${f.lat}:${f.lng}`).join("|");
+      if (mapUnits.length > 0 && boundsKey !== boundsKeyRef.current) {
+        boundsKeyRef.current = boundsKey;
+        const bounds = L.latLngBounds(mapUnits.map((f) => [f.lat, f.lng]));
+        map.fitBounds(bounds, { padding: [48, 48], maxZoom: 13 });
+      }
+    }
+
+    const timer = setTimeout(() => {
+      map?.invalidateSize();
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [mappedFilteredUnits, mapStatusFilter, periodMultiplier, businesses, dreParams, royalties, onSelectTenant]);
+
+  // Franchise units for modal with advanced multi-filter & sorting
+  const modalFilteredFranchises = franchises
+    .filter((f) => {
+      // 0. Ownership check: unidade só pode ver as suas próprias lojas ou do mesmo dono
+      if (isFranchisee && !isUnitOwnedByUser(f)) return false;
+      if (isAdmin && userSession?.tenant?.startsWith("biz") && f.businessId !== userSession.tenant) return false;
+
+      // 1. Text Search (safe null checks)
+      if (modalSearch.trim()) {
+        const q = modalSearch.toLowerCase();
+        const match =
+          (f.name || "").toLowerCase().includes(q) ||
+          (f.code || "").toLowerCase().includes(q) ||
+          (f.city || "").toLowerCase().includes(q) ||
+          (f.resp || "").toLowerCase().includes(q) ||
+          (f.phone || "").toLowerCase().includes(q) ||
+          (f.email || "").toLowerCase().includes(q);
+        if (!match) return false;
+      }
+
+      // 2. Brand Filter
+      if (modalBrandFilter !== "all" && f.businessId !== modalBrandFilter) return false;
+
+      // 3. Health Status Filter
+      if (modalStatusFilter !== "all" && f.status !== modalStatusFilter) return false;
+
+      // 4. Revenue Range Filter
+      const rev = getUnitEffectiveRev(f);
+      if (modalRevenueRange === "low" && rev >= 50000) return false;
+      if (modalRevenueRange === "mid" && (rev < 50000 || rev > 80000)) return false;
+      if (modalRevenueRange === "high" && rev <= 80000) return false;
+
+      return true;
+    })
+    .sort((a, b) => {
+      const revA = getUnitEffectiveRev(a);
+      const revB = getUnitEffectiveRev(b);
+      if (modalSort === "fat_desc") return revB - revA;
+      if (modalSort === "fat_asc") return revA - revB;
+      if (modalSort === "name_asc") return (a.name || "").localeCompare(b.name || "");
+      if (modalSort === "city_asc") return (a.city || "").localeCompare(b.city || "");
+      if (modalSort === "margin_desc") {
+        const margA = getUnitEffectiveDre(a).margemLiquida;
+        const margB = getUnitEffectiveDre(b).margemLiquida;
+        return margB - margA;
+      }
+      return 0;
+    });
+
+  return (
+    <div className="space-y-5 animate-in fade-in duration-150">
+
+      <ComandaDoDia franchises={franchises} businesses={businesses} currentTenantId={currentTenantId} currentBusinessId={currentBusinessId} vendas={vendas} bills={bills} solicitacoes={solicitacoes} userSession={userSession} onNavigate={onNavigate} />
+
+      {/* FILTROS */}
+      <div className="rounded-2xl bg-white border border-[#e2e8f4] shadow-sm overflow-hidden">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3 px-4 py-3 border-b border-[#f0f4fb]">
+          <div className="flex-1">
+            <DateMultiFilter selection={dateSelection} onChange={setDateSelection} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {!isFranchisee && (
+              <button
+                type="button"
+                onClick={() => onNavigate("dashboard" as ScreenType)}
+                className="flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#2563eb] text-[#2563eb] text-xs font-bold hover:bg-[#eff4ff] transition-all cursor-pointer"
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                <span>Consolidada da Rede</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigate("dashboard" as ScreenType)}
+              className="flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#2563eb] text-white text-xs font-bold hover:bg-[#1d4ed8] transition-all cursor-pointer"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>Abrir KPIs da Loja</span>
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#f0f4fb]">
+          <div className="px-4 py-3">
+            <label htmlFor="filter-business" className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[#8fa3c0] mb-1.5">
+              <Building2 className="h-3.5 w-3.5 text-[#2563eb]" /> Rede / Marca
+            </label>
+            <select id="filter-business" disabled={isFranchisee} value={selectedBusiness}
+              onChange={(e) => handleBusinessFilterChange(e.target.value)}
+              className="w-full rounded-lg border border-[#e2e8f4] bg-[#f8fafd] px-3 py-2 text-xs font-semibold text-[#0f2240] focus:border-[#2563eb] focus:outline-none cursor-pointer disabled:opacity-50">
+              <option value="all">Todas as Redes e Marcas</option>
+              {businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </div>
+          <div className="px-4 py-3">
+            <label htmlFor="filter-franchisee" className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[#8fa3c0] mb-1.5">
+              <Store className="h-3.5 w-3.5 text-[#2563eb]" /> Unidade Franqueada
+            </label>
+            <select id="filter-franchisee" disabled={isFranchisee} value={selectedFranchiseFilter}
+              onChange={(e) => handleFranchiseFilterChange(e.target.value)}
+              className="w-full rounded-lg border border-[#e2e8f4] bg-[#f8fafd] px-3 py-2 text-xs font-semibold text-[#0f2240] focus:border-[#2563eb] focus:outline-none cursor-pointer disabled:opacity-50">
+              <option value="all">Todas as Unidades ({availableFranchises.length})</option>
+              {availableFranchises.map((f) => <option key={f.id} value={f.id}>{f.name} ({f.code})</option>)}
+            </select>
+          </div>
+          <div className="px-4 py-3">
+            <label htmlFor="filter-status" className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[#8fa3c0] mb-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#2563eb]" /> Status Operacional
+            </label>
+            <select id="filter-status" value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as any)}
+              className="w-full rounded-lg border border-[#e2e8f4] bg-[#f8fafd] px-3 py-2 text-xs font-semibold text-[#0f2240] focus:border-[#2563eb] focus:outline-none cursor-pointer">
+              <option value="all">Todos os Status</option>
+              <option value="green">Operação Saudável</option>
+              <option value="amber">Em Atenção</option>
+            </select>
+          </div>
+          <div className="px-4 py-3">
+            <label htmlFor="filter-state" className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[#8fa3c0] mb-1.5">
+              <Sliders className="h-3.5 w-3.5 text-[#2563eb]" /> Estado (UF)
+            </label>
+            <select id="filter-state" value={selectedState}
+              onChange={(e) => setSelectedState(e.target.value)}
+              className="w-full rounded-lg border border-[#e2e8f4] bg-[#f8fafd] px-3 py-2 text-xs font-semibold text-[#0f2240] focus:border-[#2563eb] focus:outline-none cursor-pointer">
+              <option value="all">Todos os Estados ({availableStates.length})</option>
+              {availableStates.map((st) => <option key={st} value={st}>{st}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <div className="flex justify-end px-4 py-2 border-t border-[#f0f4fb] bg-[#fafbfe]">
+          <button type="button"
+            onClick={() => {
+              setDateSelection({ years: [CURRENT_YEAR], months: [CURRENT_MONTH], days: AVAILABLE_DAYS });
+              handleBusinessFilterChange("all");
+              handleFranchiseFilterChange("all");
+              setStatusFilter("all");
+              setSelectedState("all");
+            }}
+            className="flex items-center gap-1.5 text-[11px] font-bold text-[#8fa3c0] hover:text-[#2563eb] transition-colors cursor-pointer">
+            <RotateCcw className="h-3 w-3" />
+            Redefinir Filtros
+          </button>
+        </div>
+      </div>
+
+      {/* KPI CARDS */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="relative rounded-2xl bg-white border border-[#e2e8f4] p-5 shadow-sm overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-50/70 to-transparent pointer-events-none" />
+          <div className="relative">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#8fa3c0]">Faturamento Filtrado</span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
+                <TrendingUp className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            <strong className="text-2xl font-black tracking-tight text-[#0f2240] block leading-none">
+              {formatBrl(totalFat)}
+            </strong>
+            <small className="text-[11px] text-[#8fa3c0] block mt-1.5">
+              {filteredUnits.length} unidade(s) no escopo
+            </small>
+          </div>
+        </div>
+
+        <div className="relative rounded-2xl bg-white border border-[#e2e8f4] p-5 shadow-sm overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/70 to-transparent pointer-events-none" />
+          <div className="relative">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#8fa3c0]">Lucro Líquido Apurado</span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            <strong className="text-2xl font-black tracking-tight text-emerald-700 block leading-none">
+              {formatBrl(totalLucro)}
+            </strong>
+            <small className="text-[11px] text-[#8fa3c0] block mt-1.5">
+              Margem: {formatPct(margemConsolidada)}
+            </small>
+          </div>
+        </div>
+
+        <div className="relative rounded-2xl bg-white border border-[#e2e8f4] p-5 shadow-sm overflow-hidden">
+          <div className={`absolute inset-0 bg-gradient-to-br pointer-events-none ${totalPendencias > 0 ? "from-amber-50/70" : "from-slate-50/50"} to-transparent`} />
+          <div className="relative">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#8fa3c0]">Pendências Operacionais</span>
+              <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${totalPendencias > 0 ? "bg-amber-100 text-amber-600" : "bg-slate-100 text-slate-500"}`}>
+                <ShieldCheck className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            <strong className={`text-2xl font-black tracking-tight block leading-none ${totalPendencias > 0 ? "text-amber-700" : "text-[#0f2240]"}`}>
+              {String(totalPendencias).padStart(2, "0")}
+            </strong>
+            <small className="text-[11px] text-[#8fa3c0] block mt-1.5">
+              Conciliações a regularizar
+            </small>
+          </div>
+        </div>
+
+        <div className="relative rounded-2xl bg-white border border-[#e2e8f4] p-5 shadow-sm overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-violet-50/70 to-transparent pointer-events-none" />
+          <div className="relative">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#8fa3c0]">Rotinas / RP em Dia</span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-violet-600">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            <strong className="text-2xl font-black tracking-tight text-[#2563eb] block leading-none">
+              {String(totalRp).padStart(2, "0")}
+            </strong>
+            <small className="text-[11px] text-[#8fa3c0] block mt-1.5">
+              Obrigações e pagamentos
+            </small>
+          </div>
+        </div>
+      </div>
+      {/* MAPA */}
+      <div className="rounded-2xl bg-white border border-[#e2e8f4] shadow-sm overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-[#f0f4fb]">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eff4ff] text-[#2563eb]">
+              <MapPin className="h-4.5 w-4.5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-extrabold text-[#0f2240]">Mapa das Unidades & Geolocalização</h2>
+              <p className="text-[11px] text-[#8fa3c0]">
+                Total: {filteredUnits.length} | Em Alta: {healthyCount} | Sob Análise: {warnCount}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 bg-[#f8fafd] p-1 rounded-xl border border-[#e2e8f4] flex-shrink-0">
+            <button onClick={() => setMapStatusFilter("all")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${mapStatusFilter === "all" ? "bg-[#2563eb] text-white shadow-sm" : "text-[#8fa3c0] hover:text-[#0f2240]"}`}>
+              Todas ({filteredUnits.length})
+            </button>
+            <button onClick={() => setMapStatusFilter("green")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${mapStatusFilter === "green" ? "bg-emerald-600 text-white shadow-sm" : "text-[#8fa3c0] hover:text-emerald-700"}`}>
+              Saudáveis ({healthyCount})
+            </button>
+            <button onClick={() => setMapStatusFilter("amber")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${mapStatusFilter === "amber" ? "bg-amber-500 text-white shadow-sm" : "text-[#8fa3c0] hover:text-amber-700"}`}>
+              Atenção ({warnCount})
+            </button>
+          </div>
+        </div>
+
+        <div className="relative z-0 isolate min-h-[380px] sm:min-h-[460px]">
+          <div ref={mapContainerRef} className="h-full w-full min-h-[380px] sm:min-h-[460px]" />
+        </div>
+      </div>
+
+      {/* ------------------------------------------------------------- */}
+      {/* 5. IN-PAGE MODAL: GESTÃO & LISTA DE FRANQUEADOS COM FILTRO     */}
+      {/* ------------------------------------------------------------- */}
+      {isFranchiseesModalOpen && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl shadow-2xl border border-[#e5eaf1] w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="p-4 sm:p-5 border-b border-[#e5eaf1] flex items-center justify-between bg-[#f8faff]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#3c63da] text-white shadow-md">
+                  <Store className="h-6 w-6" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base sm:text-lg font-extrabold text-[#152238]">
+                      Gestão & Diretório de Franqueados
+                    </h3>
+                    <span className="rounded-full bg-[#3c63da] text-white text-[11px] font-extrabold px-2.5 py-0.5">
+                      {modalFilteredFranchises.length} de {franchises.length}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#69778c]">
+                    Indicadores em tempo real, DRE individual e alternância imediata de visão da loja.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setIsFranchiseesModalOpen(false)}
+                className="h-8 w-8 rounded-lg bg-white border border-[#e5eaf1] flex items-center justify-center text-[#69778c] hover:bg-[#f4f7fb] hover:text-[#152238] transition-all cursor-pointer"
+                title="Fechar modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Modal Filters & Tools Bar */}
+            <div className="p-4 border-b border-[#e5eaf1] bg-white space-y-3">
+              {/* Row 1: Search & View Mode */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#69778c]" />
+                  <input
+                    type="text"
+                    placeholder="Pesquisar por franqueado, código, cidade, responsável, telefone..."
+                    value={modalSearch}
+                    onChange={(e) => setModalSearch(e.target.value)}
+                    className="w-full rounded-xl border border-[#e5eaf1] bg-[#f8faff] pl-9 pr-8 py-2 text-xs font-semibold text-[#152238] focus:border-[#3c63da] focus:outline-none"
+                  />
+                  {modalSearch && (
+                    <button
+                      onClick={() => setModalSearch("")}
+                      className="absolute right-2.5 top-2.5 text-[#69778c] hover:text-[#152238]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* View Mode Switcher */}
+                <div className="flex items-center gap-1 bg-[#f0f4f9] p-1 rounded-xl border border-[#e5eaf1] flex-shrink-0 self-start sm:self-auto">
+                  <button
+                    onClick={() => setModalViewMode("cards")}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      modalViewMode === "cards"
+                        ? "bg-white text-[#3c63da] shadow-xs"
+                        : "text-[#69778c] hover:text-[#152238]"
+                    }`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    <span>Cards Detalhados</span>
+                  </button>
+                  <button
+                    onClick={() => setModalViewMode("table")}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      modalViewMode === "table"
+                        ? "bg-white text-[#3c63da] shadow-xs"
+                        : "text-[#69778c] hover:text-[#152238]"
+                    }`}
+                  >
+                    <TableIcon className="h-3.5 w-3.5" />
+                    <span>Tabela Analítica</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 2: Secondary Quick Filters */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs">
+                {/* Brand filter */}
+                <div>
+                  <label className="block text-[9px] font-extrabold uppercase text-[#69778c] mb-1">
+                    Rede / Marca
+                  </label>
+                  <select
+                    value={modalBrandFilter}
+                    onChange={(e) => setModalBrandFilter(e.target.value)}
+                    className="w-full rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#152238] shadow-2xs focus:border-[#3c63da] focus:outline-none cursor-pointer"
+                  >
+                    <option value="all">Todas as Redes</option>
+                    {businesses.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Health Status */}
+                <div>
+                  <label className="block text-[9px] font-extrabold uppercase text-[#69778c] mb-1">
+                    Saúde Operacional
+                  </label>
+                  <select
+                    value={modalStatusFilter}
+                    onChange={(e) => setModalStatusFilter(e.target.value as any)}
+                    className="w-full rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#152238] shadow-2xs focus:border-[#3c63da] focus:outline-none cursor-pointer"
+                  >
+                    <option value="all">Todos os Status</option>
+                    <option value="green">🟢 Saudável</option>
+                    <option value="yellow">🟡 Em Atenção</option>
+                  </select>
+                </div>
+
+                {/* Revenue Range */}
+                <div>
+                  <label className="block text-[9px] font-extrabold uppercase text-[#69778c] mb-1">
+                    Faixa de Faturamento
+                  </label>
+                  <select
+                    value={modalRevenueRange}
+                    onChange={(e) => setModalRevenueRange(e.target.value as any)}
+                    className="w-full rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#152238] shadow-2xs focus:border-[#3c63da] focus:outline-none cursor-pointer"
+                  >
+                    <option value="all">Qualquer Faturamento</option>
+                    <option value="high">Acima de R$ 80k/mês</option>
+                    <option value="mid">Entre R$ 50k e R$ 80k</option>
+                    <option value="low">Abaixo de R$ 50k/mês</option>
+                  </select>
+                </div>
+
+                {/* Sort Order */}
+                <div>
+                  <label className="block text-[9px] font-extrabold uppercase text-[#69778c] mb-1">
+                    Ordenar Por
+                  </label>
+                  <select
+                    value={modalSort}
+                    onChange={(e) => setModalSort(e.target.value as any)}
+                    className="w-full rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#152238] shadow-2xs focus:border-[#3c63da] focus:outline-none cursor-pointer"
+                  >
+                    <option value="fat_desc">Maior Faturamento</option>
+                    <option value="fat_asc">Menor Faturamento</option>
+                    <option value="margin_desc">Maior Margem % DRE</option>
+                    <option value="name_asc">Nome da Loja (A-Z)</option>
+                    <option value="city_asc">Cidade (A-Z)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Body: Content Area */}
+            <div className="p-4 sm:p-5 overflow-y-auto flex-1">
+              {modalFilteredFranchises.length === 0 ? (
+                <div className="py-12 text-center text-[#69778c] space-y-2">
+                  <Store className="h-10 w-10 mx-auto text-[#a0aec0]" />
+                  <div className="text-sm font-bold text-[#152238]">Nenhuma franquia encontrada</div>
+                  <p className="text-xs">Tente ajustar os termos de pesquisa ou remover os filtros aplicados.</p>
+                  <button
+                    onClick={() => {
+                      setModalSearch("");
+                      setModalBrandFilter("all");
+                      setModalStatusFilter("all");
+                      setModalRevenueRange("all");
+                    }}
+                    className="mt-2 px-3 py-1.5 rounded-lg bg-[#edf2ff] text-[#3c63da] text-xs font-bold hover:bg-[#3c63da] hover:text-white transition-all cursor-pointer"
+                  >
+                    Limpar Todos os Filtros
+                  </button>
+                </div>
+              ) : modalViewMode === "cards" ? (
+                /* Cards View */
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {modalFilteredFranchises.map((f) => {
+                    const biz = businesses.find((b) => b.id === f.businessId);
+                    const isCurrent = currentTenantId === f.id;
+                    const periodRev = getUnitEffectiveRev(f);
+                    const unitDre = getUnitEffectiveDre(f);
+                    const cleanPhone = (f.phone || "").replace(/\D/g, "");
+
+                    return (
+                      <div
+                        key={f.id}
+                        className={`rounded-2xl border p-4 bg-white transition-all flex flex-col justify-between shadow-xs ${
+                          isCurrent
+                            ? "border-[#3c63da] bg-[#f8faff] ring-2 ring-[#3c63da]/25 shadow-md"
+                            : "border-[#e5eaf1] hover:border-[#3c63da] hover:shadow-sm"
+                        }`}
+                      >
+                        <div>
+                          {/* Card Top: Brand & Health Status */}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[9px] font-extrabold uppercase bg-[#edf2ff] text-[#3c63da] px-2 py-0.5 rounded-md border border-[#3c63da]/20 truncate">
+                              {biz?.brand || f.businessId}
+                            </span>
+                            <span
+                              className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                                f.status === "green"
+                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                  : "bg-amber-50 text-amber-700 border border-amber-200"
+                              }`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  f.status === "green" ? "bg-emerald-500" : "bg-amber-500"
+                                }`}
+                              />
+                              {f.status === "green" ? "Saudável" : "Atenção"}
+                            </span>
+                          </div>
+
+                          {/* Unit Title */}
+                          <h4 className="text-sm font-bold text-[#152238] mt-2.5 truncate" title={f.name}>
+                            {f.name}
+                          </h4>
+                          <p className="text-[11px] text-[#69778c] flex items-center gap-1 mt-0.5">
+                            <MapPin className="h-3 w-3 text-[#3c63da]" />
+                            <span>{f.city}</span>
+                            <span>·</span>
+                            <span className="font-mono font-bold text-[#152238]">{f.code}</span>
+                          </p>
+
+                          {/* Financial Metrics Strip */}
+                          <div className="mt-3 p-2.5 rounded-xl bg-[#f8f9fc] border border-[#e5eaf1] grid grid-cols-2 gap-2 text-xs">
+                            <div>
+                              <span className="text-[9px] uppercase font-extrabold text-[#69778c] block">
+                                Faturamento
+                              </span>
+                              <strong className="font-mono text-[13px] text-[#152238]">
+                                {formatBrl(periodRev)}
+                              </strong>
+                            </div>
+                            <div>
+                              <span className="text-[9px] uppercase font-extrabold text-[#69778c] block">
+                                Lucro Líq. (DRE)
+                              </span>
+                              <strong
+                                className={`font-mono text-[13px] ${
+                                  unitDre.lucroLiquido >= 0 ? "text-emerald-700" : "text-red-600"
+                                }`}
+                              >
+                                {formatBrl(unitDre.lucroLiquido)}
+                              </strong>
+                            </div>
+                            <div className="col-span-2 pt-1.5 border-t border-[#e5eaf1] flex items-center justify-between text-[10px]">
+                              <span className="text-[#69778c]">Margem Líquida:</span>
+                              <span
+                                className={`font-bold font-mono px-1.5 py-0.2 rounded ${
+                                  unitDre.margemLiquida >= 0.15
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : "bg-amber-50 text-amber-700"
+                                }`}
+                              >
+                                {formatPct(unitDre.margemLiquida)}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Contact and Responsible */}
+                          <div className="mt-3 pt-2.5 border-t border-[#e5eaf1] space-y-1 text-[11px] text-[#69778c]">
+                            <div className="truncate">
+                              Responsável: <strong className="text-[#152238]">{f.resp}</strong>
+                            </div>
+                            {f.phone && (
+                              <div className="flex items-center justify-between text-[10px]">
+                                <span className="flex items-center gap-1 truncate text-[#48566a]">
+                                  <Phone className="h-3 w-3 text-[#69778c] flex-shrink-0" />
+                                  <span>{f.phone}</span>
+                                </span>
+                              </div>
+                            )}
+                            {f.email && (
+                              <div className="flex items-center gap-1 text-[10px] truncate text-[#48566a]">
+                                <Mail className="h-3 w-3 text-[#69778c] flex-shrink-0" />
+                                <a href={`mailto:${f.email}`} className="truncate hover:underline text-[#3c63da]">
+                                  {f.email}
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Card Actions Footer */}
+                        <div className="mt-4 pt-3 border-t border-[#e5eaf1] space-y-2">
+                          <button
+                            onClick={() => {
+                              onSelectTenant(f.id);
+                              setIsFranchiseesModalOpen(false);
+                            }}
+                            className={`w-full py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                              isCurrent
+                                ? "bg-emerald-600 text-white shadow-xs"
+                                : "bg-[#3c63da] text-white hover:bg-[#2f52c0] shadow-xs"
+                            }`}
+                          >
+                            {isCurrent ? (
+                              <>
+                                <Check className="h-3.5 w-3.5" />
+                                <span>Visão Ativa Neste Painel</span>
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="h-3.5 w-3.5" />
+                                <span>Mudar Visão para Esta Loja</span>
+                              </>
+                            )}
+                          </button>
+
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              onClick={() => {
+                                onSelectTenant(f.id);
+                                setIsFranchiseesModalOpen(false);
+                                onNavigate("dre");
+                              }}
+                              className="py-1.5 px-2 rounded-lg border border-[#e5eaf1] bg-[#f8faff] text-[10px] font-bold text-[#152238] hover:bg-[#edf2ff] hover:text-[#3c63da] hover:border-[#3c63da]/30 flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                            >
+                              <BarChart3 className="h-3 w-3 text-[#3c63da]" />
+                              <span>Ver DRE</span>
+                            </button>
+                            <button
+                              onClick={() => {
+                                onSelectTenant(f.id);
+                                setIsFranchiseesModalOpen(false);
+                                onNavigate("lancamentos");
+                              }}
+                              className="py-1.5 px-2 rounded-lg border border-[#e5eaf1] bg-[#f8faff] text-[10px] font-bold text-[#152238] hover:bg-[#edf2ff] hover:text-[#3c63da] hover:border-[#3c63da]/30 flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                            >
+                              <Receipt className="h-3 w-3 text-[#3c63da]" />
+                              <span>Lançamento</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                /* Table View */
+                <div className="border border-[#e5eaf1] rounded-2xl overflow-hidden shadow-xs">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-[#f8f9fc] text-[#69778c] uppercase text-[9px] tracking-wider border-b border-[#e5eaf1]">
+                          <th className="p-3">Unidade / Franquia</th>
+                          <th className="p-3">Rede</th>
+                          <th className="p-3">Cidade / UF</th>
+                          <th className="p-3">Responsável & Contato</th>
+                          <th className="p-3">Saúde</th>
+                          <th className="p-3 text-right">Faturamento</th>
+                          <th className="p-3 text-right">Lucro Líquido</th>
+                          <th className="p-3 text-right">Margem</th>
+                          <th className="p-3 text-center">Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#e5eaf1]">
+                        {modalFilteredFranchises.map((f) => {
+                          const biz = businesses.find((b) => b.id === f.businessId);
+                          const isCurrent = currentTenantId === f.id;
+                          const periodRev = getUnitEffectiveRev(f);
+                          const unitDre = getUnitEffectiveDre(f);
+
+                          return (
+                            <tr
+                              key={f.id}
+                              className={`hover:bg-[#f8faff] transition-colors ${
+                                isCurrent ? "bg-[#edf2ff]/40 font-semibold" : ""
+                              }`}
+                            >
+                              <td className="p-3">
+                                <div className="font-bold text-[#152238]">{f.name}</div>
+                                <span className="font-mono text-[10px] text-[#69778c]">{f.code}</span>
+                              </td>
+                              <td className="p-3">
+                                <span className="px-2 py-0.5 rounded bg-[#edf2ff] text-[#3c63da] text-[10px] font-bold">
+                                  {biz?.brand || f.businessId}
+                                </span>
+                              </td>
+                              <td className="p-3 text-[#48566a]">{f.city}</td>
+                              <td className="p-3 text-[11px]">
+                                <div className="font-bold text-[#152238]">{f.resp}</div>
+                                <div className="text-[10px] text-[#69778c]">{f.phone || f.email}</div>
+                              </td>
+                              <td className="p-3">
+                                <span
+                                  className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
+                                    f.status === "green"
+                                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                      : "bg-amber-50 text-amber-700 border border-amber-200"
+                                  }`}
+                                >
+                                  {f.status === "green" ? "Saudável" : "Atenção"}
+                                </span>
+                              </td>
+                              <td className="p-3 text-right font-mono font-bold text-[#152238]">
+                                {formatBrl(periodRev)}
+                              </td>
+                              <td
+                                className={`p-3 text-right font-mono font-bold ${
+                                  unitDre.lucroLiquido >= 0 ? "text-emerald-700" : "text-red-600"
+                                }`}
+                              >
+                                {formatBrl(unitDre.lucroLiquido)}
+                              </td>
+                              <td className="p-3 text-right font-mono font-bold text-[#48566a]">
+                                {formatPct(unitDre.margemLiquida)}
+                              </td>
+                              <td className="p-3 text-center">
+                                <div className="flex items-center justify-center gap-1.5">
+                                  <button
+                                    onClick={() => {
+                                      onSelectTenant(f.id);
+                                      setIsFranchiseesModalOpen(false);
+                                    }}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                      isCurrent
+                                        ? "bg-emerald-600 text-white"
+                                        : "bg-[#3c63da] text-white hover:bg-[#2f52c0]"
+                                    }`}
+                                  >
+                                    {isCurrent ? "✓ Ativo" : "Ver Loja"}
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      onSelectTenant(f.id);
+                                      setIsFranchiseesModalOpen(false);
+                                      onNavigate("dre");
+                                    }}
+                                    className="p-1 text-[#69778c] hover:text-[#3c63da] hover:bg-[#edf2ff] rounded cursor-pointer"
+                                    title="Abrir DRE"
+                                  >
+                                    <BarChart3 className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-[#f8faff] border-t border-[#e5eaf1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-[#69778c]">
+                Mostrando <strong className="text-[#152238]">{modalFilteredFranchises.length}</strong> unidades. Todos os dados são sincronizados diretamente.
+              </div>
+
+              <div className="flex items-center gap-2 self-end sm:self-auto">
+                <button
+                  onClick={() => setIsFranchiseesModalOpen(false)}
+                  className="rounded-xl border border-[#e5eaf1] bg-white px-4 py-2 text-xs font-bold text-[#152238] hover:bg-[#f4f7fb] transition-all cursor-pointer"
+                >
+                  Fechar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
