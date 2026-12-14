@@ -173,7 +173,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onSuccess, onClo
         <div className="relative p-6 sm:p-8">
           {onClose && <button type="button" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1.5 text-[#69778c] transition hover:bg-[#f4f7fb] hover:text-[#152238]" aria-label="Fechar login"><X className="h-5 w-5" /></button>}
           <div className="mb-6 text-center">
-            <h1 id="login-title" className="text-2xl font-extrabold tracking-tight text-[#152238]">Red Cow Enterprise</h1>
+            <h1 id="login-title" className="text-2xl font-extrabold tracking-tight text-[#152238]">Teste de Gestão de Franquias</h1>
 
           </div>
 
@@ -203,7 +203,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onSuccess, onClo
               <div><label htmlFor="input-login-password" className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#69778c]">Senha de acesso</label><div className="relative"><BadgeCheck className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#69778c]" /><input id="input-login-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" className="w-full rounded-xl border border-[#e5eaf1] bg-[#fbfcff] py-2.5 pl-9 pr-3 text-sm font-medium text-[#152238] outline-none transition focus:border-[#3c63da] focus:bg-white focus:ring-4 focus:ring-[#3c63da]/15" autoComplete="current-password" /></div></div>
               {captchaKey && <div ref={captchaDiv} className="flex justify-center" aria-label="Verificação reCAPTCHA" />}
               {segundosRestantes > 0 && <p role="status" className="text-xs font-semibold text-[#526078]">Aguarde {Math.floor(segundosRestantes / 60)}:{String(segundosRestantes % 60).padStart(2, "0")} para tentar de novo.</p>}
-              <button id="btn-submit-login" type="submit" disabled={isLoading || segundosRestantes > 0} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#3c63da] py-3 text-sm font-bold text-white shadow-md shadow-[#3c63da]/20 transition hover:bg-[#2f52c0] focus:outline-none focus:ring-4 focus:ring-[#3c63da]/30 disabled:cursor-not-allowed disabled:opacity-60">{isLoading ? <span>Entrando...</span> : <><span>Entrar na Red Cow Enterprise</span><ArrowRight className="h-4 w-4" /></>}</button>
+              <button id="btn-submit-login" type="submit" disabled={isLoading || segundosRestantes > 0} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#3c63da] py-3 text-sm font-bold text-white shadow-md shadow-[#3c63da]/20 transition hover:bg-[#2f52c0] focus:outline-none focus:ring-4 focus:ring-[#3c63da]/30 disabled:cursor-not-allowed disabled:opacity-60">{isLoading ? <span>Entrando...</span> : <><span>Entrar no Teste de Gestão de Franquias</span><ArrowRight className="h-4 w-4" /></>}</button>
               <button id="btn-esqueci-senha" type="button" onClick={() => { setTela("esqueci"); setIdentEsqueci(username.trim()); setErrorMsg(""); setInfoMsg(""); }} className="w-full text-center text-xs font-bold text-[#3c63da] hover:underline">Esqueci minha senha</button>
             </form>
           ) : (

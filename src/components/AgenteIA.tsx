@@ -35,7 +35,7 @@ export const AgenteIA: React.FC<Props> = ({ currentTenantId, currentBusinessId, 
       setTexto((t) => t || pergunta);
     } finally { setCarregando(false); }
   };
-  // O botão "Pergunte à RedCow IA" fica no topo (Header, antes de "Nuvem"); ele avisa por este evento.
+  // O botão "Pergunte à IA Teste de Gestão de Franquias" fica no topo (Header, antes de "Nuvem"); ele avisa por este evento.
   useEffect(() => {
     const abrir = () => setAberto(true);
     window.addEventListener(EVENTO_ABRIR_AGENTE, abrir);
@@ -45,7 +45,7 @@ export const AgenteIA: React.FC<Props> = ({ currentTenantId, currentBusinessId, 
   return (
     <div className="fixed top-[4.5rem] right-4 z-[100] flex h-[min(600px,calc(100vh-5.5rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#cfd8e8] bg-white shadow-2xl" role="dialog" aria-label="Assistente de IA">
       <div className="flex items-center justify-between bg-gradient-to-r from-[#2f52c0] to-[#3c63da] px-4 py-3 text-white">
-        <span className="flex items-center gap-2 text-sm font-extrabold">RedCow IA</span>
+        <span className="flex items-center gap-2 text-sm font-extrabold">IA Teste de Gestão de Franquias</span>
         <span className="flex items-center gap-2">
           {conversa.length > 0 && <button type="button" onClick={() => { if (window.confirm("Começar uma nova conversa? A conversa atual será apagada.")) limpar(); }} aria-label="Nova conversa" title="Nova conversa" className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold hover:bg-white/30"><RotateCcw className="h-3 w-3" />Nova conversa</button>}
           <button type="button" onClick={() => setAberto(false)} aria-label="Fechar o assistente" className="rounded p-1 hover:bg-white/20"><X className="h-4 w-4" /></button>

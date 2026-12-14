@@ -19,7 +19,7 @@ interface Props {
 let statusCache: Promise<{ configurada: boolean; provedores: string[] }> | null = null;
 
 /** Conversa com o assistente de IA da tela. Sem chave na Vercel, explica como ligar. */
-export const AssistenteIA: React.FC<Props> = ({ tela, titulo = "RedCow IA — pergunte ao assistente", sugestoes, tenantId, contexto }) => {
+export const AssistenteIA: React.FC<Props> = ({ tela, titulo = "IA Teste de Gestão de Franquias — pergunte ao assistente", sugestoes, tenantId, contexto }) => {
   // A conversa e o texto digitado ficam guardados por tela (trocar de tela ou recarregar não apaga).
   const { conversa, setConversa, texto, setTexto, limpar } = useConversaGuardada<Msg>(`tela_${tela}`);
   const [carregando, setCarregando] = useState(false);

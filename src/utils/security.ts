@@ -125,7 +125,7 @@ export function initializeSecurityProtection(options: SecurityOptions = {}): () 
   // Security warning in console if devtools is opened externally
   try {
     const bannerStyle = "color: #dc2626; font-size: 16px; font-weight: bold; background: #fef2f2; padding: 8px 14px; border-radius: 6px; border: 1px solid #fecaca;";
-    console.log("%c[SEGURANÇA ATIVA] Este sistema Red Cow Enterprise é protegido. A engenharia reversa e cópia de código são proibidas.", bannerStyle);
+    console.log("%c[SEGURANÇA ATIVA] Este sistema Teste de Gestão de Franquias é protegido. A engenharia reversa e cópia de código são proibidas.", bannerStyle);
   } catch (_) {}
 
   // Cleanup function

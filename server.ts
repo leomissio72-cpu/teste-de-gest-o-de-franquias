@@ -40,11 +40,11 @@ async function startServer() {
   }
 
   const server = app.listen(PORT, "0.0.0.0", () => {
-    console.log(`[Red Cow Enterprise Server] Running on http://0.0.0.0:${PORT}`);
+    console.log(`[Teste de Gestão de Franquias Server] Running on http://0.0.0.0:${PORT}`);
   });
 
   server.on("error", (err: any) => {
-    console.error("[Red Cow Enterprise Server] Server error:", err);
+    console.error("[Teste de Gestão de Franquias Server] Server error:", err);
     if (err.code === "EADDRINUSE") {
       process.exit(1);
     }
@@ -52,7 +52,7 @@ async function startServer() {
 }
 
 startServer().catch((err) => {
-  console.error("[Red Cow Enterprise Server] Failed to start:", err);
+  console.error("[Teste de Gestão de Franquias Server] Failed to start:", err);
 });
 
 export default app;

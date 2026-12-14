@@ -715,7 +715,7 @@ export const DreScreen: React.FC<DreScreenProps> = ({
       doc.setFontSize(7.5);
       doc.setTextColor(148, 163, 184);
       doc.line(margin, 287, margin + contentWidth, 287);
-      doc.text(`Red Cow Enterprise — Extrato Contábil Oficial emitido para ${scope}`, margin, 291);
+      doc.text(`Teste de Gestão de Franquias — Extrato Contábil Oficial emitido para ${scope}`, margin, 291);
       doc.text(`Página 1`, margin + contentWidth, 291, { align: "right" });
 
       const safeScope = scope.replace(/[^a-zA-Z0-9]/g, "_").slice(0, 30);
@@ -976,7 +976,7 @@ export const DreScreen: React.FC<DreScreenProps> = ({
       doc.setFontSize(7.5);
       doc.setTextColor(148, 163, 184);
       doc.line(margin, 287, margin + contentWidth, 287);
-      doc.text(`Red Cow Enterprise — Demonstrativo Contábil Oficial emitido para ${scope}`, margin, 291);
+      doc.text(`Teste de Gestão de Franquias — Demonstrativo Contábil Oficial emitido para ${scope}`, margin, 291);
       doc.text(`Página 1 de 1`, margin + contentWidth, 291, { align: "right" });
 
       const safeScope = scope.replace(/[^a-zA-Z0-9]/g, "_").slice(0, 30);

@@ -482,7 +482,7 @@ const defaultConfigs = [
   {
     key: "app_name",
     name: "Nome da Plataforma",
-    value: "Red Cow Enterprise — SaaS Financeiro para Franquias",
+    value: "Teste de Gestão de Franquias — SaaS Financeiro para Franquias",
     type: "string",
     category: "Geral",
     description: "Nome exibido no cabeçalho e relatórios",
@@ -996,8 +996,8 @@ function getFullState(database: DatabaseState) {
     restauranteParams: database.restauranteParams || {},
     // O token da API de NF-e fica só no servidor; o navegador recebe uma máscara.
     systemSettings: maskSystemSettings(database.systemSettings || {
-      appName: "Red Cow Enterprise",
-      companyName: "Red Cow Enterprise S.A.",
+      appName: "Teste de Gestão de Franquias",
+      companyName: "Teste de Gestão de Franquias",
       cnpjMatriz: "12.345.678/0001-90",
     }),
     lastUpdated: database.lastUpdated,
@@ -1529,7 +1529,7 @@ routeBoth("post", "/api/email/config", requireSession, async (req: Request, res:
     return res.json({ ok: true, ...resumoEmailConfig() });
   }
   const tipo = b.tipo === "resend" ? "resend" : "smtp";
-  const remetenteNome = String(b.remetenteNome || "Red Cow Enterprise").replace(/[<>"\r\n]/g, "").slice(0, 60).trim() || "Red Cow Enterprise";
+  const remetenteNome = String(b.remetenteNome || "Teste de Gestão de Franquias").replace(/[<>"\r\n]/g, "").slice(0, 60).trim() || "Teste de Gestão de Franquias";
   let config: ConfigEmail;
   if (tipo === "resend") {
     const chave = String(b.chave || "").trim();
@@ -1554,7 +1554,7 @@ routeBoth("post", "/api/email/config", requireSession, async (req: Request, res:
   try {
     await enviarEmail({
       to: destino,
-      subject: "Teste — e-mail da Red Cow Enterprise configurado",
+      subject: "Teste — e-mail do Teste de Gestão de Franquias configurado",
       text: "Este é um teste. A partir de agora, o link de \"Esqueci minha senha\" é enviado por este endereço.",
       html: "<p>Este é um teste.</p><p>A partir de agora, o link de <b>Esqueci minha senha</b> é enviado por este endereço.</p>",
     }, fetch, config);
@@ -2600,7 +2600,7 @@ const tecladoMenu = (u: any) => {
   linhas.push(
     [{ text: "🏢 Franquia", callback_data: "marcas" }, { text: "🏪 Franqueado", callback_data: "lojas" }],
     [{ text: "🏷️ Categoria", callback_data: "cats" }, { text: "📆 Período", callback_data: "per" }],
-    [{ text: "🔗 Compartilhar bot", url: `https://t.me/share/url?url=${encodeURIComponent(linkBotTelegram())}&text=${encodeURIComponent("Acesse o bot da Red Cow Enterprise:")}` }],
+    [{ text: "🔗 Compartilhar bot", url: `https://t.me/share/url?url=${encodeURIComponent(linkBotTelegram())}&text=${encodeURIComponent("Acesse o bot do Teste de Gestão de Franquias:")}` }],
   );
   return { inline_keyboard: linhas };
 };
@@ -3045,7 +3045,7 @@ routeBoth("post", "/api/push/teste", requireSession, async (req: Request, res: E
   const minhas = (db.pushInscricoes || []).filter((i) => i.userId === u.id);
   if (!minhas.length) return res.status(400).json({ error: "Ative as notificações neste aparelho primeiro." });
   const ch = chavesPush();
-  const r = await Promise.all(minhas.map((i) => enviarPush(i, ch, { titulo: "Red Cow Enterprise", corpo: `Teste de notificação para ${u?.nome || u?.login}. Está funcionando!`, tela: "notificacoes", tag: "teste" })));
+  const r = await Promise.all(minhas.map((i) => enviarPush(i, ch, { titulo: "Teste de Gestão de Franquias", corpo: `Teste de notificação para ${u?.nome || u?.login}. Está funcionando!`, tela: "notificacoes", tag: "teste" })));
   const sairam = minhas.filter((_, k) => r[k] === "gone").map((i) => i.id);
   if (sairam.length) { db.pushInscricoes = (db.pushInscricoes || []).filter((i) => !sairam.includes(i.id)); await saveDatabase(db); }
   res.json({ enviados: r.filter((x) => x === "ok").length, falharam: r.filter((x) => x !== "ok").length });

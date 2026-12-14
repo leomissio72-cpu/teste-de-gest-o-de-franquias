@@ -76,7 +76,7 @@ export const EmailRedefinicaoCard: React.FC = () => {
             <>
               <ol className="list-decimal space-y-0.5 pl-4 text-[11px] text-[#526078]">
                 <li>Na conta Google que vai enviar, ligue a <b>Verificação em duas etapas</b>.</li>
-                <li>Abra <a className="font-bold text-[#3c63da] underline" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords</a>, crie uma senha de app (nome: Red Cow Enterprise) e copie as 16 letras.</li>
+                <li>Abra <a className="font-bold text-[#3c63da] underline" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords</a>, crie uma senha de app (nome: Teste de Gestão de Franquias) e copie as 16 letras.</li>
                 <li>Cole abaixo e clique em <b>Testar e salvar</b>: o sistema manda um e-mail de teste para você.</li>
               </ol>
               <div className="grid gap-2 sm:grid-cols-2">

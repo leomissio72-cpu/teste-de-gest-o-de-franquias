@@ -1,4 +1,4 @@
--- Red Cow Enterprise: tabela onde o servidor guarda os dados no Supabase.
+-- Teste de Gestão de Franquias: tabela onde o servidor guarda os dados no Supabase.
 -- Rode uma vez em: Supabase → seu projeto → SQL Editor → New query → cole tudo → Run.
 
 create table if not exists public.franquias_estado (

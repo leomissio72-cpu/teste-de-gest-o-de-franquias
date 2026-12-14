@@ -83,7 +83,7 @@ var initialConfigs = [
   {
     key: "app_name",
     name: "Nome da Plataforma",
-    value: "Red Cow Enterprise \u2014 SaaS Financeiro para Franquias",
+    value: "Teste de Gest\xE3o de Franquias \u2014 SaaS Financeiro para Franquias",
     type: "string",
     category: "Geral",
     description: "Nome exibido no cabe\xE7alho e relat\xF3rios",
@@ -3176,8 +3176,8 @@ As vendas digitadas n\xE3o viram faturamento: o faturamento vem do extrato do ba
   aprovacoes: `Voc\xEA \xE9 o assistente de Aprova\xE7\xF5es e Pagamentos (freelancers e reembolsos) de uma rede de restaurantes. Fluxo: algu\xE9m da loja pede (freelancer com os dias trabalhados, ou reembolso com comprovante e justificativa) \u2192 o dono aprova ou recusa (perfis "Administrador Geral" em toda a rede, ou "Administrador de Marca" s\xF3 na marca dele) \u2192 ao aprovar vira conta a pagar \u2192 o analista fiscal (perfil "Equipe matriz") ou o Administrador Geral registra o pagamento com o comprovante \u2192 entra nos indicadores (freelancer como CMO).
 Para cadastrar quem aprova ou paga: menu "Configura\xE7\xF5es & Gest\xE3o" \u2192 Acessos e Logins \u2192 bot\xE3o Novo acesso, escolhendo o n\xEDvel (Administrador Geral, Administrador de Marca ou Equipe matriz) e a marca/unidade.
 Ajude o dono e o analista a decidir: aponte pedidos parados h\xE1 muito tempo, valores fora do padr\xE3o, reembolso sem comprovante ou com justificativa fraca, freelancer com dias repetidos ou di\xE1ria diferente do cadastro, e pagamentos atrasados em rela\xE7\xE3o \xE0 data prevista.`,
-  geral: `Voc\xEA \xE9 a RedCow IA, o agente de IA do sistema Red Cow Enterprise (rede de restaurantes). Responde qualquer pergunta da pessoa sobre os n\xFAmeros da rede (vendas, despesas, lucro, CMV, CMO, contas a pagar e a receber, caixa, pedidos de pagamento, notas fiscais) e sobre como usar o sistema. Use S\xD3 os dados do JSON (j\xE1 filtrados pelo que a pessoa pode ver) e os textos de "comoUsar". Quando a pessoa pedir algo que precisa de uma tela, diga o caminho no menu (ex.: Financeiro \u2192 Contas a Pagar). Valores em reais no formato brasileiro.`,
-  erros: `Voc\xEA \xE9 o assistente do Log de Erros do Red Cow Enterprise, um sistema para redes de franquias (React + servidor Node na Vercel, dados no Firebase). Explique em linguagem simples o que cada erro significa, a causa prov\xE1vel e o que o usu\xE1rio ou o administrador deve fazer (ex.: certificado digital vencido ou senha errada, chave da SEFAZ, sess\xE3o expirada, sem permiss\xE3o para a unidade, falha de rede). N\xE3o invente detalhes que n\xE3o est\xE3o nos dados.`
+  geral: `Voc\xEA \xE9 a IA Teste de Gest\xE3o de Franquias, o agente de IA do sistema Teste de Gest\xE3o de Franquias (rede de restaurantes). Responde qualquer pergunta da pessoa sobre os n\xFAmeros da rede (vendas, despesas, lucro, CMV, CMO, contas a pagar e a receber, caixa, pedidos de pagamento, notas fiscais) e sobre como usar o sistema. Use S\xD3 os dados do JSON (j\xE1 filtrados pelo que a pessoa pode ver) e os textos de "comoUsar". Quando a pessoa pedir algo que precisa de uma tela, diga o caminho no menu (ex.: Financeiro \u2192 Contas a Pagar). Valores em reais no formato brasileiro.`,
+  erros: `Voc\xEA \xE9 o assistente do Log de Erros do Teste de Gest\xE3o de Franquias, um sistema para redes de franquias (React + servidor Node na Vercel, dados no Firebase). Explique em linguagem simples o que cada erro significa, a causa prov\xE1vel e o que o usu\xE1rio ou o administrador deve fazer (ex.: certificado digital vencido ou senha errada, chave da SEFAZ, sess\xE3o expirada, sem permiss\xE3o para a unidade, falha de rede). N\xE3o invente detalhes que n\xE3o est\xE3o nos dados.`
 };
 var REGRAS_CHAT = `Responda em portugu\xEAs do Brasil, de forma curta e pr\xE1tica (no m\xE1ximo uns 8 itens ou par\xE1grafos curtos), usando os dados em JSON que acompanham a pergunta. Se faltar informa\xE7\xE3o, diga o que falta. Nunca invente n\xFAmeros. Voc\xEA n\xE3o altera nada no sistema: diga \xE0 pessoa onde clicar ou o que preencher.
 Escreva como numa conversa, em texto simples: N\xC3O use markdown (nada de asteriscos, #, tabelas ou crases). Para listas, use "\u2022 " no come\xE7o da linha.`;
@@ -3318,7 +3318,7 @@ async function testarChaveIA(p, chave2) {
 var import_nodemailer = __toESM(require("nodemailer"), 1);
 
 // src/utils/nomeSistema.ts
-var NOME_SISTEMA = "Red Cow Enterprise";
+var NOME_SISTEMA = "Teste de Gest\xE3o de Franquias";
 var NOME_ANTIGO = "Gest\xE3o de Franquias";
 function comNomeNovo(texto4) {
   if (typeof texto4 !== "string" || !texto4.includes(NOME_ANTIGO)) return texto4;
@@ -3374,10 +3374,10 @@ function modeloRedefinicao(nome, link, minutos) {
   const n = escapar(nome || "");
   const l = escapar(link);
   return {
-    subject: "Redefinir sua senha \u2014 Red Cow Enterprise",
+    subject: "Redefinir sua senha \u2014 Teste de Gest\xE3o de Franquias",
     text: `Ol\xE1${nome ? `, ${nome}` : ""}.
 
-Recebemos um pedido para redefinir a sua senha da Red Cow Enterprise.
+Recebemos um pedido para redefinir a sua senha do Teste de Gest\xE3o de Franquias.
 Abra o link abaixo para criar uma nova senha (vale por ${minutos} minutos e s\xF3 pode ser usado uma vez):
 
 ${link}
@@ -3386,7 +3386,7 @@ Se n\xE3o foi voc\xEA, ignore este e-mail: sua senha continua a mesma.`,
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#152238">
   <h2 style="margin:0 0 12px">Redefinir sua senha</h2>
   <p>Ol\xE1${n ? `, ${n}` : ""}.</p>
-  <p>Recebemos um pedido para redefinir a sua senha da <b>Red Cow Enterprise</b>.</p>
+  <p>Recebemos um pedido para redefinir a sua senha do <b>Teste de Gest\xE3o de Franquias</b>.</p>
   <p style="margin:24px 0"><a href="${l}" style="background:#3c63da;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold">Criar nova senha</a></p>
   <p style="font-size:13px;color:#526078">O link vale por ${minutos} minutos e s\xF3 pode ser usado uma vez.<br/>Se o bot\xE3o n\xE3o abrir, copie este endere\xE7o no navegador:<br/><span style="word-break:break-all">${l}</span></p>
   <p style="font-size:13px;color:#526078">Se n\xE3o foi voc\xEA, ignore este e-mail: sua senha continua a mesma.</p>
@@ -3405,12 +3405,12 @@ async function enviarEmail(msg, fetcher = fetch, config3 = configEmailAtual()) {
       greetingTimeout: 15e3,
       socketTimeout: 2e4
     });
-    const from2 = config3.remetente || `Red Cow Enterprise <${config3.usuario}>`;
+    const from2 = config3.remetente || `Teste de Gest\xE3o de Franquias <${config3.usuario}>`;
     await transporte.sendMail({ from: from2, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text });
     return;
   }
   const chave2 = config3.chave;
-  const from = config3.remetente || "Red Cow Enterprise <onboarding@resend.dev>";
+  const from = config3.remetente || "Teste de Gest\xE3o de Franquias <onboarding@resend.dev>";
   const res = await fetcher(API_URL(), {
     method: "POST",
     headers: { Authorization: `Bearer ${chave2}`, "Content-Type": "application/json" },
@@ -3889,7 +3889,7 @@ var defaultConfigs = [
   {
     key: "app_name",
     name: "Nome da Plataforma",
-    value: "Red Cow Enterprise \u2014 SaaS Financeiro para Franquias",
+    value: "Teste de Gest\xE3o de Franquias \u2014 SaaS Financeiro para Franquias",
     type: "string",
     category: "Geral",
     description: "Nome exibido no cabe\xE7alho e relat\xF3rios",
@@ -4299,8 +4299,8 @@ function getFullState(database) {
     restauranteParams: database.restauranteParams || {},
     // O token da API de NF-e fica só no servidor; o navegador recebe uma máscara.
     systemSettings: maskSystemSettings(database.systemSettings || {
-      appName: "Red Cow Enterprise",
-      companyName: "Red Cow Enterprise S.A.",
+      appName: "Teste de Gest\xE3o de Franquias",
+      companyName: "Teste de Gest\xE3o de Franquias",
       cnpjMatriz: "12.345.678/0001-90"
     }),
     lastUpdated: database.lastUpdated,
@@ -4771,7 +4771,7 @@ routeBoth("post", "/api/email/config", requireSession, async (req, res) => {
     return res.json({ ok: true, ...resumoEmailConfig() });
   }
   const tipo = b.tipo === "resend" ? "resend" : "smtp";
-  const remetenteNome = String(b.remetenteNome || "Red Cow Enterprise").replace(/[<>"\r\n]/g, "").slice(0, 60).trim() || "Red Cow Enterprise";
+  const remetenteNome = String(b.remetenteNome || "Teste de Gest\xE3o de Franquias").replace(/[<>"\r\n]/g, "").slice(0, 60).trim() || "Teste de Gest\xE3o de Franquias";
   let config3;
   if (tipo === "resend") {
     const chave2 = String(b.chave || "").trim();
@@ -4795,7 +4795,7 @@ routeBoth("post", "/api/email/config", requireSession, async (req, res) => {
   try {
     await enviarEmail({
       to: destino,
-      subject: "Teste \u2014 e-mail da Red Cow Enterprise configurado",
+      subject: "Teste \u2014 e-mail do Teste de Gest\xE3o de Franquias configurado",
       text: 'Este \xE9 um teste. A partir de agora, o link de "Esqueci minha senha" \xE9 enviado por este endere\xE7o.',
       html: "<p>Este \xE9 um teste.</p><p>A partir de agora, o link de <b>Esqueci minha senha</b> \xE9 enviado por este endere\xE7o.</p>"
     }, fetch, config3);
@@ -5876,7 +5876,7 @@ var tecladoMenu = (u) => {
   linhas.push(
     [{ text: "\u{1F3E2} Franquia", callback_data: "marcas" }, { text: "\u{1F3EA} Franqueado", callback_data: "lojas" }],
     [{ text: "\u{1F3F7}\uFE0F Categoria", callback_data: "cats" }, { text: "\u{1F4C6} Per\xEDodo", callback_data: "per" }],
-    [{ text: "\u{1F517} Compartilhar bot", url: `https://t.me/share/url?url=${encodeURIComponent(linkBotTelegram())}&text=${encodeURIComponent("Acesse o bot da Red Cow Enterprise:")}` }]
+    [{ text: "\u{1F517} Compartilhar bot", url: `https://t.me/share/url?url=${encodeURIComponent(linkBotTelegram())}&text=${encodeURIComponent("Acesse o bot do Teste de Gest\xE3o de Franquias:")}` }]
   );
   return { inline_keyboard: linhas };
 };
@@ -6396,7 +6396,7 @@ routeBoth("post", "/api/push/teste", requireSession, async (req, res) => {
   const minhas = (db.pushInscricoes || []).filter((i) => i.userId === u.id);
   if (!minhas.length) return res.status(400).json({ error: "Ative as notifica\xE7\xF5es neste aparelho primeiro." });
   const ch = chavesPush();
-  const r = await Promise.all(minhas.map((i) => enviarPush(i, ch, { titulo: "Red Cow Enterprise", corpo: `Teste de notifica\xE7\xE3o para ${u?.nome || u?.login}. Est\xE1 funcionando!`, tela: "notificacoes", tag: "teste" })));
+  const r = await Promise.all(minhas.map((i) => enviarPush(i, ch, { titulo: "Teste de Gest\xE3o de Franquias", corpo: `Teste de notifica\xE7\xE3o para ${u?.nome || u?.login}. Est\xE1 funcionando!`, tela: "notificacoes", tag: "teste" })));
   const sairam = minhas.filter((_, k) => r[k] === "gone").map((i) => i.id);
   if (sairam.length) {
     db.pushInscricoes = (db.pushInscricoes || []).filter((i) => !sairam.includes(i.id));

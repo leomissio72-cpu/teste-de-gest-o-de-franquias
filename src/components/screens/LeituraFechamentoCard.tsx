@@ -16,7 +16,7 @@ type SegundoAgente = { lendo: boolean; modelo?: string; erro?: string; comparaca
 
 /**
  * Anexar cupom do PDV, relatório da maquininha ou extrato (foto/PDF) e/ou colar a mensagem do dono: a IA preenche, a pessoa confere.
- * RedCow IA com dois agentes: depois que o 1º agente preenche, um 2º agente (outra IA) relê os mesmos documentos e a tela mostra
+ * IA Teste de Gestão de Franquias com dois agentes: depois que o 1º agente preenche, um 2º agente (outra IA) relê os mesmos documentos e a tela mostra
  * onde os dois divergem; a pessoa escolhe o valor.
  */
 export const LeituraFechamentoCard: React.FC<{ tenantId: string; onAplicar: (l: LeituraFechamento) => void }> = ({ tenantId, onAplicar }) => {
@@ -93,7 +93,7 @@ export const LeituraFechamentoCard: React.FC<{ tenantId: string; onAplicar: (l: 
   return (
     <div className="rounded-xl border border-[#cfd8e8] bg-[#f5f8ff] p-3" aria-label="Preencher com a IA">
       <button type="button" onClick={() => setAberto(!aberto)} className="flex w-full items-center justify-between gap-2 text-left text-xs font-extrabold text-[#152238]" aria-expanded={aberto}>
-        <span className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-[#3c63da]" />Enviar foto ou arquivo e preencher com a RedCow IA</span><span>{aberto ? "▲" : "▼"}</span>
+        <span className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-[#3c63da]" />Enviar foto ou arquivo e preencher com a IA Teste de Gestão de Franquias</span><span>{aberto ? "▲" : "▼"}</span>
       </button>
       {aberto && (
         <div className="mt-3 space-y-2">
@@ -118,7 +118,7 @@ export const LeituraFechamentoCard: React.FC<{ tenantId: string; onAplicar: (l: 
               {resultado.avisos.map((a, i) => <p key={i} className="rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-900">⚠ {a}</p>)}
               {segundo && (
                 <div className="mt-2 space-y-1.5 rounded-lg border border-[#e5eaf1] bg-[#f8fafd] p-2" aria-label="Conferência do segundo agente">
-                  <p className="flex items-center gap-1.5 font-bold text-[#152238]"><Bot className="h-3.5 w-3.5 text-[#3c63da]" />RedCow IA — conferência do 2º agente{segundo.modelo ? ` (${segundo.modelo})` : ""}</p>
+                  <p className="flex items-center gap-1.5 font-bold text-[#152238]"><Bot className="h-3.5 w-3.5 text-[#3c63da]" />IA Teste de Gestão de Franquias — conferência do 2º agente{segundo.modelo ? ` (${segundo.modelo})` : ""}</p>
                   {segundo.lendo && <p className="text-[11px] text-[#69778c]">O 2º agente está relendo os mesmos documentos para conferir… você já pode ir conferindo o formulário.</p>}
                   {segundo.erro && <p className="flex flex-wrap items-center gap-2 rounded bg-slate-100 px-2 py-1 text-[11px] text-slate-700">{segundo.erro}{ultimoPedido.current && !/precisa de mais uma IA/.test(segundo.erro) && <button type="button" onClick={() => ultimoPedido.current && void conferirComSegundo(ultimoPedido.current)} className="font-bold text-[#3c63da] underline">Tentar de novo</button>}</p>}
                   {segundo.comparacao && (divergentes.length === 0

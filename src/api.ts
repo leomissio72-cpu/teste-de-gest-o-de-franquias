@@ -284,8 +284,8 @@ function formatCloudState(rawData: any): CloudState {
     paymentMethods: safePaymentMethods,
     businessRules: safeRules,
     systemSettings: data.systemSettings || {
-      appName: "Red Cow Enterprise",
-      companyName: "Red Cow Enterprise S.A.",
+      appName: "Teste de Gestão de Franquias",
+      companyName: "Teste de Gestão de Franquias",
       cnpjMatriz: "12.345.678/0001-90",
     },
     intercompanyRules: Array.isArray(data.intercompanyRules) ? data.intercompanyRules : [],
@@ -497,8 +497,8 @@ function getLocalFallbackState(): CloudState {
     permissions: {},
     vtConfigs: {},
     systemSettings: {
-      appName: "Red Cow Enterprise",
-      companyName: "Red Cow Enterprise S.A.",
+      appName: "Teste de Gestão de Franquias",
+      companyName: "Teste de Gestão de Franquias",
       cnpjMatriz: "12.345.678/0001-90",
     },
     intercompanyRules: [],

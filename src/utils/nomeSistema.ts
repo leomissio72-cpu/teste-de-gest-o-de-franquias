@@ -1,12 +1,12 @@
 /**
- * Nome do sistema. Antes se chamava "Gestão de Franquias"; agora é "Red Cow Enterprise".
+ * Nome do sistema. Nome exibido em todo o sistema: "Teste de Gestão de Franquias".
  *
  * Textos que já estavam gravados (nome do aplicativo e da empresa nas Configurações, "Nome da Plataforma",
  * marca d'água dos relatórios, remetente do e-mail) podem continuar com o nome antigo. Eles aparecem com o
  * nome novo, mas o que está salvo NÃO é alterado aqui: só passa a ser gravado com o nome novo quando alguém
  * clicar em Salvar na tela.
  */
-export const NOME_SISTEMA = "Red Cow Enterprise";
+export const NOME_SISTEMA = "Teste de Gestão de Franquias";
 export const NOME_ANTIGO = "Gestão de Franquias";
 
 /** Troca o nome antigo pelo novo dentro de um texto, sem mexer no resto. Outros valores voltam iguais. */

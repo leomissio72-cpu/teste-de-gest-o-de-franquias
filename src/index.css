@@ -417,7 +417,7 @@ html.theme-dark .leaflet-bar a { background: #17243a !important; color: #e5edf8 
   .login-futuro { background-image: url('/login-cidade-v3.webp'); background-position: 30% 62%; background-size: cover; }
 }
 
-/* RH, PDV e Segmentação PDV: mesmas cores do Red Cow (claro, azul #3c63da) */
+/* RH, PDV e Segmentação PDV: mesmas cores do Teste de Gestão de Franquias (claro, azul #3c63da) */
 .modulo-novo {
   --bg: #f4f7fb;
   --surface: #ffffff;

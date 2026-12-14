@@ -108,7 +108,7 @@ export const initialConfigs: ConfigItem[] = [
   {
     key: "app_name",
     name: "Nome da Plataforma",
-    value: "Red Cow Enterprise — SaaS Financeiro para Franquias",
+    value: "Teste de Gestão de Franquias — SaaS Financeiro para Franquias",
     type: "string",
     category: "Geral",
     description: "Nome exibido no cabeçalho e relatórios",

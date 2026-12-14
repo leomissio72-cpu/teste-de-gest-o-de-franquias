@@ -154,7 +154,7 @@ export async function montarPdfVencimentos(cab: CabecalhoVencimento, linhas: Lin
   doc.setFont("helvetica", "bold").setFontSize(17).setTextColor(255);
   doc.text("Relatório de Extrato de Vencimentos", M, 12);
   doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(205, 215, 235);
-  doc.text(`${cab.escopo}  ·  Red Cow Enterprise`, M, 19);
+  doc.text(`${cab.escopo}  ·  Teste de Gestão de Franquias`, M, 19);
   doc.setFontSize(8);
   doc.text(`Emitido em ${emissao}`, W - M, 11, { align: "right" });
   doc.setFont("helvetica", "bold").setTextColor(255);
@@ -311,7 +311,7 @@ export async function montarPdfVencimentos(cab: CabecalhoVencimento, linhas: Lin
     doc.setPage(i);
     doc.setDrawColor(220, 226, 236).setLineWidth(0.2).line(M, H - 9, W - M, H - 9);
     doc.setFont("helvetica", "normal").setFontSize(7); cor(CINZA);
-    doc.text(`Red Cow Enterprise · Relatório de Extrato de Vencimentos · ${cab.escopo}`, M, H - 5);
+    doc.text(`Teste de Gestão de Franquias · Relatório de Extrato de Vencimentos · ${cab.escopo}`, M, H - 5);
     doc.text(`Emitido em ${emissao}  ·  Página ${i} de ${pags}`, W - M, H - 5, { align: "right" });
   }
   aplicarMarcaDaguaPdf(doc);
@@ -336,7 +336,7 @@ export async function montarExcelVencimentos(cab: CabecalhoVencimento, linhas: L
     { width: 13 }, { width: 18 }, { width: 20 }, { width: 44 }, { width: 24 }, { width: 18 }, { width: 12 }, { width: 15 }, { width: 15 }, { width: 13 },
   ];
   ws.addRow(["Relatório de Extrato de Vencimentos"]).font = { bold: true, size: 16, color: { argb: navy } };
-  ws.addRow([`Empresa: ${cab.empresa} | Red Cow Enterprise`, "", "", "", "", "", "", "", `Emissão: ${agoraBr()}`]).font = { size: 9 };
+  ws.addRow([`Empresa: ${cab.empresa} | Teste de Gestão de Franquias`, "", "", "", "", "", "", "", `Emissão: ${agoraBr()}`]).font = { size: 9 };
   ws.addRow([`Relatório de extrato ${periodo}`]).font = { bold: true, size: 13, color: { argb: verde } };
   ws.addRow([cab.escopo]).font = { bold: true, size: 9 };
   const filtroTexto = `Filtros aplicados: ${cab.filtro} • Total de ${r.registros} registros localizados.`;

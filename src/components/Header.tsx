@@ -105,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  const page = screenTitles[currentScreen] || { title: "Red Cow Enterprise", sub: "Operação da rede" };
+  const page = screenTitles[currentScreen] || { title: "Teste de Gestão de Franquias", sub: "Operação da rede" };
 
   return (
     <header
@@ -142,10 +142,11 @@ export const Header: React.FC<HeaderProps> = ({
           type="button"
           onClick={abrirAgenteIA}
           aria-label="Abrir o assistente de IA"
+          title="IA Teste de Gestão de Franquias"
           className="flex h-9 items-center rounded-lg bg-gradient-to-r from-[#2f52c0] to-[#3c63da] px-3 text-xs font-bold text-white shadow-sm hover:brightness-110 cursor-pointer"
         >
-          <span className="hidden md:inline">Pergunte à RedCow IA</span>
-          <span className="md:hidden">RedCow IA</span>
+          <span className="hidden md:inline">Pergunte à IA</span>
+          <span className="md:hidden">Assistente IA</span>
         </button>
 
         {/* Cloud status */}

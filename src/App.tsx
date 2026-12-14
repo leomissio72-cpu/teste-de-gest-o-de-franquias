@@ -944,7 +944,7 @@ export const App: React.FC = () => {
             <Cloud className="h-6 w-6 animate-pulse" />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold tracking-tight">Red Cow Enterprise</h1>
+            <h1 className="text-xl font-extrabold tracking-tight">Teste de Gestão de Franquias</h1>
             <p className="max-w-md text-xs text-[#8ea1be]">{loadError || "Conectando à base central..."}</p>
             {loadError && <button type="button" onClick={() => void loadState()} className="mt-4 rounded-xl bg-[#3c63da] px-4 py-2 text-xs font-bold text-white">Tentar novamente</button>}
           </div>

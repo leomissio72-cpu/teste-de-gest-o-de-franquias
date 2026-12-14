@@ -58,7 +58,7 @@ export async function montarPdf(r: RelatorioDados) {
   doc.setFont("helvetica", "bold").setFontSize(16).setTextColor(255);
   doc.text(r.titulo, M, 11.5);
   doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(205, 215, 235);
-  doc.text(`${r.escopo}  ·  Red Cow Enterprise`, M, 18.5);
+  doc.text(`${r.escopo}  ·  Teste de Gestão de Franquias`, M, 18.5);
   doc.setFontSize(8);
   doc.text(`Emitido em ${agora()}`, W - M, 10.5, { align: "right" });
   doc.setFont("helvetica", "bold").setTextColor(255);
@@ -134,7 +134,7 @@ export async function montarPdf(r: RelatorioDados) {
 export async function montarExcel(r: RelatorioDados) {
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Red Cow Enterprise";
+  wb.creator = "Teste de Gestão de Franquias";
   const ws = wb.addWorksheet(r.titulo.slice(0, 31).replace(/[\\/*?:[\]]/g, " "));
   // Impressão: paisagem, todas as colunas na largura de uma página.
   // Marca d'água: no cabeçalho e no rodapé da impressão.
@@ -145,7 +145,7 @@ export async function montarExcel(r: RelatorioDados) {
   const n = r.colunas.length;
   ws.columns = r.colunas.map((c) => ({ width: c.tipo === "texto" || !c.tipo ? Math.max(16, (c.peso || 2) * 11) : 15 }));
   const t = ws.addRow([r.titulo]); t.font = { bold: true, size: 16, color: { argb: navy } };
-  ws.addRow([`${r.escopo} · Red Cow Enterprise`]).font = { bold: true, size: 10 };
+  ws.addRow([`${r.escopo} · Teste de Gestão de Franquias`]).font = { bold: true, size: 10 };
   ws.addRow([`Período: ${r.periodo}   ·   Emitido em ${agora()}   ·   ${r.linhas.length} registro(s)`]).font = { size: 9, color: { argb: "FF5A697D" } };
   if (r.filtros) ws.addRow([`Filtros: ${r.filtros}`]).font = { size: 9, color: { argb: "FF5A697D" } };
   ws.addRow([]);
@@ -203,7 +203,7 @@ export async function montarWord(r: RelatorioDados) {
   const bordas = { top: { style: BorderStyle.SINGLE, size: 2, color: "E5EAF1" }, bottom: { style: BorderStyle.SINGLE, size: 2, color: "E5EAF1" }, left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, insideHorizontal: { style: BorderStyle.SINGLE, size: 2, color: "E5EAF1" }, insideVertical: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" } };
   const filhos: any[] = [
     p(r.titulo, { bold: true, size: 36, color: azul }),
-    p(`${r.escopo} · Red Cow Enterprise`, { bold: true, size: 22, color: "0B6B45" }),
+    p(`${r.escopo} · Teste de Gestão de Franquias`, { bold: true, size: 22, color: "0B6B45" }),
     p(`Período: ${r.periodo}   ·   Emitido em ${agora()}   ·   ${r.linhas.length} registro(s)`, { size: 18, color: "5A697D" }),
   ];
   if (r.filtros) filhos.push(p(`Filtros: ${r.filtros}`, { size: 18, color: "5A697D" }));
@@ -226,7 +226,7 @@ export async function montarWord(r: RelatorioDados) {
   filhos.push(r.linhas.length ? new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: bordas, rows: linhas }) : p("Nenhum registro no período.", { italics: true, color: "777777" }));
   if (r.observacao) filhos.push(p(""), p(r.observacao, { italics: true, size: 16, color: "64748B" }));
   return new Document({
-    creator: "Red Cow Enterprise",
+    creator: "Teste de Gestão de Franquias",
     title: r.titulo,
     sections: [{
       properties: { page: { size: { orientation: PageOrientation.LANDSCAPE }, margin: { top: 720, bottom: 720, left: 720, right: 720 } } },

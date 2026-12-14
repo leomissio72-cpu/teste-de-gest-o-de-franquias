@@ -319,7 +319,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {!isCollapsed && (
           <div>
             <h1 className="text-sm font-extrabold tracking-tight text-white">
-              Red Cow Enterprise
+              Teste de Gestão de Franquias
             </h1>
             <p className="text-[10px] text-[#5b7ba8] mt-0.5">Operação da rede</p>
             <p className="text-[9px] text-[#5b7ba8]/80" title="Versão publicada do sistema">Versão {typeof __VERSAO_APP__ !== "undefined" ? __VERSAO_APP__ : "local"}</p>
