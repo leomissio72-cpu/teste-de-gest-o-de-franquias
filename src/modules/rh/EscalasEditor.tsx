@@ -1,11 +1,12 @@
+import { useUnidades } from '../lib/estado'
 import { useMemo, useState } from 'react'
 import { useRH } from './dados'
-import { Badge, Btn, Card, Field, Input, Modal, Select, Titulo, td, th } from '../../lib/ui'
-import { hojeISO, isoDe } from '../../lib/store'
-import { confirmar } from '../../lib/dialogo'
+import { Badge, Btn, Card, Field, Input, Modal, Select, Titulo, td, th } from '../lib/ui'
+import { hojeISO, isoDe } from '../lib/store'
+import { confirmar } from '../lib/dialogo'
 import {
-  STATUS_PRESENCA, TURNOS, UNIDADES, ocorrenciaNoDia, statusPresenca, type Escala, type TurnoId,
-} from '../../lib/dominio'
+  STATUS_PRESENCA, TURNOS, ocorrenciaNoDia, statusPresenca, type Escala, type TurnoId,
+} from '../lib/dominio'
 
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
@@ -16,6 +17,7 @@ function segundaDe(offset: number) {
 }
 
 export default function EscalasEditor() {
+  const UNIDADES = useUnidades()
   const { colabs, escalas, pontos, ocorrencias } = useRH()
   const [off, setOff] = useState(0)
   const [unidade, setUnidade] = useState('todas')
@@ -66,7 +68,7 @@ export default function EscalasEditor() {
         <span style={{ fontSize: 12, color: 'var(--muted)' }}>Turno a aplicar:</span>
         {(Object.keys(TURNOS) as TurnoId[]).map(t => (
           <button key={t} onClick={() => setTurnoPincel(t)} style={{
-            padding: '6px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, color: '#fff',
+            padding: '6px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, color: turnoPincel === t ? '#fff' : 'var(--text)',
             background: turnoPincel === t ? TURNOS[t].cor : 'var(--surface2)',
             outline: turnoPincel === t ? '2px solid #fff3' : 'none',
           }}>{TURNOS[t].nome}{TURNOS[t].entrada && ` ${TURNOS[t].entrada}–${TURNOS[t].saida}`}</button>

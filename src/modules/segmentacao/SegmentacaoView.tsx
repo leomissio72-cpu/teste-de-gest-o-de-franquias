@@ -1,10 +1,11 @@
+import { useUnidades } from '../lib/estado'
 import { useMemo, useState } from 'react'
-import { useCollection, brl, isoDe } from '../../lib/store'
-import { Btn, Card, Field, Input, Kpi, Select, Titulo, grid } from '../../lib/ui'
+import { useCollection, brl, isoDe } from '../lib/store'
+import { Btn, Card, Field, Input, Kpi, Select, Titulo, grid } from '../lib/ui'
 import {
-  LINHAS, SEGMENTOS, UNIDADES, avaliar, horasTrabalhadas, seedConfigUnidades, totalComanda,
+  LINHAS, SEGMENTOS, avaliar, horasTrabalhadas, seedConfigUnidades, totalComanda,
   type ConfigUnidade, type Faixas, type Linha,
-} from '../../lib/dominio'
+} from '../lib/dominio'
 import { usePDV } from '../pdv/dados'
 import { useRH } from '../rh/dados'
 
@@ -18,14 +19,15 @@ const COR_AVAL = { bom: '#22c55e', ok: '#6366f1', atencao: '#ef4444', sem: '#647
 const TXT_AVAL = { bom: 'Melhor que o mercado', ok: 'Dentro da faixa', atencao: 'Atenção', sem: 'Sem dados' }
 
 export default function SegmentacaoView() {
-  const cfgs = useCollection<ConfigUnidade>('seg_config', seedConfigUnidades)
+  const UNIDADES = useUnidades()
+  const cfgs = useCollection<ConfigUnidade>('segConfig', seedConfigUnidades)
   const { comandas } = usePDV()
   const { colabs, pontos } = useRH()
   const [unidade, setUnidade] = useState(UNIDADES[0])
   const [periodo, setPeriodo] = useState('30d')
   const [editFaixas, setEditFaixas] = useState(false)
 
-  const cfg = cfgs.items.find(c => c.id === unidade) || seedConfigUnidades()[0]
+  const cfg = cfgs.items.find(c => c.id === unidade) || { ...seedConfigUnidades()[0], id: unidade }
   const seg = SEGMENTOS[cfg.segmento] || SEGMENTOS.restaurante
   const faixas: Faixas = { ...seg.faixas, ...(cfg.faixasCustom || {}) } as Faixas
   const salvar = (p: Partial<ConfigUnidade>) => cfgs.upsert({ ...cfg, ...p })

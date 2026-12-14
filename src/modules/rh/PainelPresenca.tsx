@@ -1,13 +1,15 @@
+import { useUnidades } from '../lib/estado'
 import { useMemo, useState } from 'react'
 import { useRH } from './dados'
-import { Badge, Card, Field, Input, Kpi, Select, Titulo, grid, td, th, Btn } from '../../lib/ui'
-import { hojeISO, isoDe } from '../../lib/store'
+import { Badge, Card, Field, Input, Kpi, Select, Titulo, grid, td, th, Btn } from '../lib/ui'
+import { hojeISO, isoDe } from '../lib/store'
 import {
-  STATUS_PRESENCA, TURNOS, UNIDADES, horasTrabalhadas, ocorrenciaNoDia, statusPresenca, type StatusPresenca,
-} from '../../lib/dominio'
+  STATUS_PRESENCA, TURNOS, horasTrabalhadas, ocorrenciaNoDia, statusPresenca, type StatusPresenca,
+} from '../lib/dominio'
 import { NovaOcorrencia } from './Ocorrencias'
 
 export default function PainelPresenca() {
+  const UNIDADES = useUnidades()
   const { colabs, escalas, pontos, ocorrencias } = useRH()
   const [data, setData] = useState(hojeISO())
   const [unidade, setUnidade] = useState('todas')

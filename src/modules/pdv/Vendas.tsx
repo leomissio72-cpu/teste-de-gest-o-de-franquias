@@ -1,11 +1,13 @@
+import { useUnidades } from '../lib/estado'
 import { useMemo, useState } from 'react'
 import { usePDV } from './dados'
-import { Badge, Card, Field, Input, Kpi, Select, Titulo, grid, td, th } from '../../lib/ui'
-import { brl, hojeISO } from '../../lib/store'
-import { FORMAS, UNIDADES, totalComanda, type FormaPagamento } from '../../lib/dominio'
+import { Badge, Card, Field, Input, Kpi, Select, Titulo, grid, td, th } from '../lib/ui'
+import { brl, hojeISO } from '../lib/store'
+import { FORMAS, totalComanda, type FormaPagamento } from '../lib/dominio'
 import { rotulo } from './Caixa'
 
 export default function Vendas() {
+  const UNIDADES = useUnidades()
   const { comandas } = usePDV()
   const [data, setData] = useState(hojeISO())
   const [unidade, setUnidade] = useState('todas')

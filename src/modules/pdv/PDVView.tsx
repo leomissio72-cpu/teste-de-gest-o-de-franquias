@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Tabs } from '../../lib/ui'
+import { Tabs } from '../lib/ui'
 import Caixa from './Caixa'
 import Vendas from './Vendas'
 import Cardapio from './Cardapio'

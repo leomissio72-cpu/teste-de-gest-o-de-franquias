@@ -1,10 +1,12 @@
+import { useUnidades } from '../lib/estado'
 import { useState } from 'react'
 import { useRH } from './dados'
-import { Badge, Btn, Card, Field, Input, Modal, Select, Titulo, td, th } from '../../lib/ui'
-import { brl, uid } from '../../lib/store'
-import { UNIDADES, type Colaborador } from '../../lib/dominio'
+import { Badge, Btn, Card, Field, Input, Modal, Select, Titulo, td, th } from '../lib/ui'
+import { brl, uid } from '../lib/store'
+import { type Colaborador } from '../lib/dominio'
 
 export default function Equipe() {
+  const UNIDADES = useUnidades()
   const { colabs } = useRH()
   const [edit, setEdit] = useState<Colaborador | null>(null)
   const novo = (): Colaborador => ({ id: uid('c'), nome: '', cargo: '', unidade: UNIDADES[0], pin: String(Math.floor(1000 + Math.random() * 9000)), valorHora: 10, ativo: true })
@@ -30,6 +32,7 @@ export default function Equipe() {
 }
 
 function Form({ inicial, onClose, onSalvar }: { inicial: Colaborador; onClose: () => void; onSalvar: (c: Colaborador) => void }) {
+  const UNIDADES = useUnidades()
   const [c, setC] = useState(inicial)
   const set = <K extends keyof Colaborador>(k: K, v: Colaborador[K]) => setC({ ...c, [k]: v })
   const valido = c.nome.trim() && /^\d{4}$/.test(c.pin)

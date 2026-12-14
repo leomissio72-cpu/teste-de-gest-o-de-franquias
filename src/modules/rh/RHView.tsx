@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Tabs } from '../../lib/ui'
+import { Tabs } from '../lib/ui'
 import PainelPresenca from './PainelPresenca'
 import EscalasEditor from './EscalasEditor'
 import BaterPonto from './BaterPonto'

@@ -1,9 +1,10 @@
+import { useUnidades } from '../lib/estado'
 import { useMemo, useState } from 'react'
 import { usePDV } from './dados'
-import { Badge, Btn, Card, Field, Input, Modal, Select } from '../../lib/ui'
-import { brl, hojeISO, horaAgora, uid } from '../../lib/store'
-import { confirmar, pedirTexto } from '../../lib/dialogo'
-import { FORMAS, UNIDADES, subtotal, totalComanda, type Comanda, type FormaPagamento, type Produto } from '../../lib/dominio'
+import { Badge, Btn, Card, Field, Input, Modal, Select } from '../lib/ui'
+import { brl, hojeISO, horaAgora, uid } from '../lib/store'
+import { confirmar, pedirTexto } from '../lib/dialogo'
+import { FORMAS, subtotal, totalComanda, type Comanda, type FormaPagamento, type Produto } from '../lib/dominio'
 
 const CAIXAS = ['PDV 1', 'PDV 2', 'PDV 3']
 
@@ -15,6 +16,7 @@ export function rotulo(c: Comanda) {
 }
 
 export default function Caixa() {
+  const UNIDADES = useUnidades()
   const { produtos, comandas, qtdMesas } = usePDV()
   const [unidade, setUnidade] = useState(UNIDADES[0])
   const [caixa, setCaixa] = useState('todos')
@@ -97,8 +99,8 @@ export default function Caixa() {
                 <button key={m} onClick={() => c ? setSelId(c.id) : abrir({ tipo: 'mesa', mesa: m })}
                   title={c ? `${brl(totalComanda(c))} · ${minutosAberta(c)} min` : 'Livre — clique para abrir'}
                   style={{
-                    padding: '10px 4px', borderRadius: 8, fontWeight: 700, fontSize: 14, color: '#fff',
-                    background: c ? (c.id === selId ? 'var(--accent)' : '#b45309') : 'var(--surface2)',
+                    padding: '10px 4px', borderRadius: 8, fontWeight: 700, fontSize: 14, color: c ? '#fff' : 'var(--text)',
+                    background: c ? (c.id === selId ? 'var(--accent)' : '#d97706') : 'var(--surface2)',
                     border: `1px solid ${c ? '#f59e0b' : 'var(--border)'}`,
                   }}>
                   {m}
@@ -171,7 +173,7 @@ export default function Caixa() {
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
               {cats.map(c => (
-                <button key={c} onClick={() => setCat(c)} style={{ padding: '4px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600, background: cat === c ? 'var(--accent)' : 'var(--surface2)', color: '#fff' }}>{c}</button>
+                <button key={c} onClick={() => setCat(c)} style={{ padding: '4px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600, background: cat === c ? 'var(--accent)' : 'var(--surface2)', color: cat === c ? '#fff' : 'var(--text)' }}>{c}</button>
               ))}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(120px,1fr))', gap: 6, maxHeight: 340, overflowY: 'auto' }}>
@@ -223,6 +225,7 @@ function NovaComanda({ qtdMesas, ocupadas, onClose, onAbrir }: {
 }
 
 function Fechamento({ comanda, onClose, onConfirmar }: { comanda: Comanda; onClose: () => void; onConfirmar: (c: Comanda) => void }) {
+  const UNIDADES = useUnidades()
   const [taxa, setTaxa] = useState(comanda.tipo === 'mesa')
   const [desconto, setDesconto] = useState(0)
   const [pags, setPags] = useState<{ forma: FormaPagamento; valor: number }[]>([])
@@ -267,7 +270,7 @@ function Fechamento({ comanda, onClose, onConfirmar }: { comanda: Comanda; onClo
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {(Object.keys(FORMAS) as FormaPagamento[]).map(f => (
-            <button key={f} onClick={() => setForma(f)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 600, color: '#fff', background: forma === f ? 'var(--accent)' : 'var(--surface2)' }}>{FORMAS[f]}</button>
+            <button key={f} onClick={() => setForma(f)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 600, color: forma === f ? '#fff' : 'var(--text)', background: forma === f ? 'var(--accent)' : 'var(--surface2)' }}>{FORMAS[f]}</button>
           ))}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>

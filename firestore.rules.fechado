@@ -1,0 +1,11 @@
+// Regras FECHADAS do Firestore: o navegador não lê nem grava nada.
+// Publique SOMENTE depois de configurar FIREBASE_SERVICE_ACCOUNT na Vercel e conferir em
+// /api/health que o login do servidor diz "ok (conta de serviço)". Antes disso o sistema para de salvar.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

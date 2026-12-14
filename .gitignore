@@ -1,5 +1,12 @@
-node_modules
-dist
-.env.local
-.env*.local
-.firebase
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+.vercel/
+.turbo/
+bun.lock
+data/anexos/

@@ -1,8 +1,9 @@
+import { useUnidades } from '../lib/estado'
 import { useEffect, useState } from 'react'
 import { useRH } from './dados'
-import { Badge, Btn, Card, Field, Select, grid } from '../../lib/ui'
-import { hojeISO, horaAgora, minutos } from '../../lib/store'
-import { TOLERANCIA_MIN, TURNOS, UNIDADES, type Batida, type Colaborador } from '../../lib/dominio'
+import { Badge, Btn, Card, Field, Select, grid } from '../lib/ui'
+import { hojeISO, horaAgora, minutos } from '../lib/store'
+import { TOLERANCIA_MIN, TURNOS, type Batida, type Colaborador } from '../lib/dominio'
 
 const PROXIMA: Record<string, Batida['tipo'][]> = {
   '': ['entrada'], entrada: ['pausa', 'saida'], pausa: ['retorno'], retorno: ['pausa', 'saida'], saida: [],
@@ -11,6 +12,7 @@ const ROTULO: Record<Batida['tipo'], string> = { entrada: 'Entrada', pausa: 'In√
 const COR: Record<Batida['tipo'], string> = { entrada: '#22c55e', pausa: '#f59e0b', retorno: '#6366f1', saida: '#ef4444' }
 
 export default function BaterPonto() {
+  const UNIDADES = useUnidades()
   const { colabs, escalas, pontos } = useRH()
   const [unidade, setUnidade] = useState(UNIDADES[0])
   const [sel, setSel] = useState<Colaborador | null>(null)

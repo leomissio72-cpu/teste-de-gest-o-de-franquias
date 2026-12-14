@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { usePDV } from './dados'
-import { Badge, Btn, Card, Field, Input, Modal, Titulo, td, th } from '../../lib/ui'
-import { brl, uid } from '../../lib/store'
-import { confirmar } from '../../lib/dialogo'
-import type { Produto } from '../../lib/dominio'
+import { Badge, Btn, Card, Field, Input, Modal, Titulo, td, th } from '../lib/ui'
+import { brl, uid } from '../lib/store'
+import { confirmar } from '../lib/dialogo'
+import type { Produto } from '../lib/dominio'
 
 export default function Cardapio() {
   const { produtos, config, qtdMesas } = usePDV()

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useRH } from './dados'
-import { Badge, Btn, Card, Field, Input, Modal, Select, Titulo, td, th } from '../../lib/ui'
-import { hojeISO, uid } from '../../lib/store'
-import { confirmar, mostrar } from '../../lib/dialogo'
-import { OCORRENCIA_LABEL, type Anexo, type TipoOcorrencia } from '../../lib/dominio'
+import { Badge, Btn, Card, Field, Input, Modal, Select, Titulo, td, th } from '../lib/ui'
+import { hojeISO, uid } from '../lib/store'
+import { confirmar, mostrar } from '../lib/dialogo'
+import { OCORRENCIA_LABEL, type Anexo, type TipoOcorrencia } from '../lib/dominio'
 
 const MAX_BYTES = 700 * 1024 // cabe num documento do Firestore (limite 1 MB)
 
